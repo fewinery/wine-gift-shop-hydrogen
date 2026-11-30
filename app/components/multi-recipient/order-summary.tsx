@@ -4,7 +4,12 @@ import type { MoneyV2 } from "@shopify/hydrogen/storefront-api-types";
 import type { FetcherWithComponents } from "react-router";
 import { Button } from "~/components/button";
 import { Link } from "~/components/link";
-import type { OrderLine, SavedAddress } from "~/utils/multi-recipient";
+import {
+  discountLabel,
+  type OrderLine,
+  type QuoteDiscount,
+  type SavedAddress,
+} from "~/utils/multi-recipient";
 
 const CARD_CLASS = "space-y-4 border border-neutral-300 bg-white p-5";
 const HEADING_CLASS =
@@ -190,6 +195,8 @@ function DiscountCodes({ codes }: { codes: string[] }) {
 export interface OrderTotals {
   merchandise: number;
   discount: number;
+  /** The same money by discount name, across every recipient. */
+  discounts: QuoteDiscount[];
   shipping: number;
   tax: number;
   total: number;
@@ -264,6 +271,21 @@ export function OrderSummary({
             -<Money as="span" data={money(totals.discount)} />
           </Row>
         )}
+        {/* Which offers make up that figure, so a shopper can see their
+            member discount or free shipping by name. */}
+        {totals &&
+          totals.discount > 0 &&
+          totals.discounts.map((discount) => (
+            <div
+              key={`${discount.appliesTo}:${discount.title}`}
+              className="flex items-baseline justify-between gap-4 pl-3 text-neutral-500 text-xs"
+            >
+              <dt className="min-w-0">{discountLabel(discount)}</dt>
+              <dd className="shrink-0 whitespace-nowrap">
+                -<Money as="span" data={money(discount.amount)} />
+              </dd>
+            </div>
+          ))}
         <Row label="Shipping">
           {totals ? <Money as="span" data={money(totals.shipping)} /> : "—"}
         </Row>

@@ -13,6 +13,7 @@ import { Skeleton } from "~/components/skeleton";
 import { Spinner } from "~/components/spinner";
 import { useMultiRecipientEnabled } from "~/hooks/use-multi-recipient-enabled";
 import type { CartLayoutType } from "~/types/others";
+import { isCompanyCart } from "~/utils/cart-company";
 import {
   DiscountDialog,
   GiftCardDialog,
@@ -404,8 +405,9 @@ export function CartSummary({
           {/* @todo: <CartShopPayButton cart={cart} /> */}
           {/* Off unless the storefront turns it on in Theme Settings -> Cart
               and has the Admin API variables it needs, so every other
-              storefront renders nothing here. */}
-          {multiRecipientEnabled && (
+              storefront renders nothing here. Hidden for company (B2B)
+              buyers until it has been tested with company pricing. */}
+          {multiRecipientEnabled && !isCompanyCart(cart) && (
             <Link
               variant="outline"
               to="/cart/recipients"

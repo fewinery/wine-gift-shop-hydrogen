@@ -18,7 +18,7 @@ import {
   useRouteError,
   useRouteLoaderData,
 } from "react-router";
-import { getB2BLocationLabel } from "./.server/b2b";
+import { getB2BLocationLabel, isB2BEnabled } from "./.server/b2b";
 import { loadCriticalData, loadDeferredData } from "./.server/root";
 import { Footer } from "./components/layout/footer";
 import { Header } from "./components/layout/header";
@@ -58,6 +58,9 @@ export async function loader(args: LoaderFunctionArgs) {
     ...deferredData,
     ...criticalData,
     b2bLocation,
+    // A storefront built for company buyers. Elsewhere, a company buyer is
+    // told that their account limits what the cart accepts.
+    b2bStorefront: isB2BEnabled(args.context.env),
     googleGtmID: args.context.env.PUBLIC_GOOGLE_GTM_ID,
     env: {
       FONT_FAMILY: args.context.env.FONT_FAMILY,

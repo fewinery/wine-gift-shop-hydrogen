@@ -9,6 +9,7 @@ import type { CartLayoutType } from "~/types/others";
 import { groupBundles } from "~/utils/bundle";
 import { CartBundleItem } from "./cart-bundle-item";
 import { CartLineItem } from "./cart-line-item";
+import { CartNotice } from "./cart-notice";
 import { CartSummary } from "./cart-summary";
 
 function CartEmpty({
@@ -74,6 +75,7 @@ export function CartMain({
 
   return (
     <>
+      <CartNotice cart={cart} layout={layout} />
       <CartEmpty hidden={linesCount} onClose={onClose} layout={layout} />
       <div
         className={clsx(

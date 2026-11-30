@@ -1,5 +1,6 @@
 import { adminGraphql } from "~/.server/admin-api";
 import type {
+  QuoteDiscount,
   QuoteErrorCode,
   QuoteRequest,
   QuoteResponse,
@@ -29,6 +30,13 @@ const CALCULATE_MUTATION = `
         totalPriceSet { shopMoney { amount } }
         taxLines { title priceSet { shopMoney { amount } } }
         availableShippingRates { handle title price { amount } }
+        platformDiscounts {
+          title
+          code
+          presentationLevel
+          discountClasses
+          totalAmount { amount }
+        }
         warnings { message }
       }
       userErrors { field message }
@@ -53,6 +61,13 @@ interface Calculation {
     title: string;
     price: { amount: string };
   }>;
+  platformDiscounts?: Array<{
+    title?: string | null;
+    code?: string | null;
+    presentationLevel?: string | null;
+    discountClasses?: string[] | null;
+    totalAmount?: { amount?: string | null } | null;
+  }> | null;
   warnings: Array<{ message: string }>;
 }
 
@@ -75,6 +90,53 @@ function failure(code: QuoteErrorCode, message: string): QuoteFailure {
 
 const UNAVAILABLE =
   "Tax and shipping can't be calculated right now. Please try again in a moment.";
+
+/**
+ * The discounts on a calculation, one per name, in the names they have in
+ * Shopify admin (a member discount, a free-shipping offer, a code). Whatever
+ * Shopify does not name is shown as "Other discounts", so the lines always
+ * add up to the total discount.
+ */
+function namedDiscounts(calculation: Calculation): QuoteDiscount[] {
+  const byKey = new Map<string, { discount: QuoteDiscount; cents: number }>();
+  let namedCents = 0;
+  for (const entry of calculation.platformDiscounts ?? []) {
+    const cents = Math.round((Number(entry.totalAmount?.amount) || 0) * 100);
+    if (cents <= 0) {
+      continue;
+    }
+    // "shipping" when it takes money off the shipping charge.
+    const appliesTo =
+      entry.presentationLevel?.toLowerCase() === "shipping" ||
+      (entry.discountClasses?.length === 1 &&
+        entry.discountClasses[0] === "SHIPPING")
+        ? "shipping"
+        : "gifts";
+    const title = entry.title?.trim() || entry.code?.trim() || "Discount";
+    const key = `${appliesTo}:${title}`;
+    const existing = byKey.get(key);
+    if (existing) {
+      existing.cents += cents;
+    } else {
+      byKey.set(key, { discount: { title, amount: 0, appliesTo }, cents });
+    }
+    namedCents += cents;
+  }
+
+  const discounts = [...byKey.values()].map(({ discount, cents }) => ({
+    ...discount,
+    amount: cents / 100,
+  }));
+  const totalCents = Math.round(amount(calculation.totalDiscountsSet) * 100);
+  if (totalCents - namedCents > 0) {
+    discounts.push({
+      title: "Other discounts",
+      amount: (totalCents - namedCents) / 100,
+      appliesTo: "gifts",
+    });
+  }
+  return discounts;
+}
 
 /**
  * The draft order input for one recipient: their gifts, their address, the
@@ -211,6 +273,7 @@ export async function quoteRecipient({
     currencyCode: priced.currencyCode,
     merchandise: amount(priced.totalLineItemsPriceSet),
     discount: amount(priced.totalDiscountsSet),
+    discounts: namedDiscounts(priced),
     shipping: amount(priced.totalShippingPriceSet),
     tax: amount(priced.totalTaxSet),
     total: amount(priced.totalPriceSet),

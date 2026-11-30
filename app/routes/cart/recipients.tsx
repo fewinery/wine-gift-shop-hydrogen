@@ -30,6 +30,7 @@ import { usePrefixPathWithLocale } from "~/hooks/use-prefix-path-with-locale";
 import { useRecipientQuotes } from "~/hooks/use-recipient-quotes";
 import { loadSavedAddresses } from "~/routes/account/address/saved-addresses";
 import { routeHeaders } from "~/utils/cache";
+import { isCompanyCart } from "~/utils/cart-company";
 import { GIFT_NOTE_TEXT } from "~/utils/gift-note";
 import {
   buildCheckoutRequest,
@@ -76,9 +77,12 @@ export async function loader({ context }: LoaderFunctionArgs) {
 
   // Switched on, and set up: without Admin API variables the page could
   // neither price a recipient nor take payment.
+  // Not yet for company (B2B) buyers: each recipient is priced as a regular
+  // customer, not with the company's catalog prices and payment terms.
   if (
     settings.enableMultiRecipient !== true ||
-    !hasAdminCredentials(context.env)
+    !hasAdminCredentials(context.env) ||
+    isCompanyCart(cartData)
   ) {
     throw redirect(`${storefront.i18n.pathPrefix ?? ""}/cart`);
   }

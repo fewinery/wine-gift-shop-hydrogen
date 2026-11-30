@@ -170,7 +170,7 @@ function Delivery({
           ))}
         </select>
       </div>
-            <dl className="space-y-1 text-sm sm:max-w-sm">
+      <dl className="space-y-1 text-sm sm:max-w-sm">
         <CostRow label="Gifts" value={money(quote.merchandise)} />
         {/* Each discount by its name, under what it takes money off.
             Without names (an older answer) the one combined line stays. */}

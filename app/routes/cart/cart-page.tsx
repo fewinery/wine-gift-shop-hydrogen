@@ -39,10 +39,14 @@ export async function action({ request, context }: ActionFunctionArgs) {
 
   const status = 200;
   let result: CartQueryDataReturn;
+  // The add itself, kept apart: the note and storefront updates that follow
+  // an add replace `result`, which would hide anything Shopify refused.
+  let added: CartQueryDataReturn | undefined;
 
   switch (cartFormAction) {
     case CartForm.ACTIONS.LinesAdd: {
       result = await cart.addLines(inputs.lines as CartLineInput[]);
+      added = result;
       if (inputs.cartNote) {
         const newNote = (inputs.cartNote as string).trim();
         const currentCart = await cart.get();
@@ -155,9 +159,18 @@ export async function action({ request, context }: ActionFunctionArgs) {
     return redirect(redirectTo);
   }
 
-  const { cart: cartResult, errors, userErrors } = result || {};
+  const { cart: cartResult, errors } = result || {};
+  // After an add, the add's own errors and warnings, so the cart drawer can
+  // say why a product did not go in (out of stock, or not in the catalog of
+  // the company a signed-in customer is buying for).
+  const { userErrors, warnings } = (added ?? result ?? {}) as Partial<
+    Pick<CartQueryDataReturn, "userErrors" | "warnings">
+  >;
 
-  return data({ cart: cartResult, userErrors, errors }, { status, headers });
+  return data(
+    { cart: cartResult, userErrors, warnings, errors },
+    { status, headers },
+  );
 }
 
 export async function loader({ context }: LoaderFunctionArgs) {

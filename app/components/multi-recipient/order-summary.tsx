@@ -181,7 +181,6 @@ function DiscountField({
     </div>
   );
 }
-}
 
 /**
  * Discount codes live on the cart, the same place the ordinary cart keeps

@@ -1,9 +1,11 @@
 import { TagIcon, XIcon } from "@phosphor-icons/react";
 import { CartForm, Money } from "@shopify/hydrogen";
 import type { MoneyV2 } from "@shopify/hydrogen/storefront-api-types";
+import { useEffect, useRef, useState } from "react";
 import type { FetcherWithComponents } from "react-router";
 import { Button } from "~/components/button";
 import { Link } from "~/components/link";
+import { refusedCodeMessage } from "~/utils/discount-code-message";
 import {
   discountLabel,
   type OrderLine,
@@ -114,30 +116,71 @@ function Row({
 
 function DiscountField({
   fetcher,
+  codes,
 }: {
   fetcher: FetcherWithComponents<unknown>;
+  /** The codes on the cart. */
+  codes: string[];
 }) {
+  // Why the last code did not go on the cart. A code that does go on clears
+  // this field altogether (see the key below), so this only ever describes
+  // a refusal. Without it, a refused code left the page looking unchanged,
+  // as if Apply had not worked.
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const submitted = useRef("");
+  const waiting = useRef(false);
+
+  useEffect(() => {
+    if (fetcher.state !== "idle") {
+      const entered = fetcher.formData?.get("discountCode");
+      if (typeof entered === "string") {
+        submitted.current = entered.trim();
+      }
+      waiting.current = true;
+      return;
+    }
+    if (!(waiting.current && submitted.current)) {
+      return;
+    }
+    // Idle again: the request is done and the page's cart has been reloaded.
+    waiting.current = false;
+    const code = submitted.current;
+    const added = codes.some(
+      (other) => other.toLowerCase() === code.toLowerCase(),
+    );
+    setRefusal(added ? null : refusedCodeMessage(code, fetcher.data));
+  }, [fetcher.state, fetcher.formData, fetcher.data, codes]);
+
   return (
-    <div className="flex gap-2">
-      <input
-        type="text"
-        name="discountCode"
-        required
-        placeholder="Discount code"
-        aria-label="Discount code"
-        autoComplete="off"
-        className="min-w-0 flex-1 border border-neutral-400 bg-white px-3 py-2 text-neutral-900 text-sm outline-none transition-colors placeholder:text-neutral-500 focus:border-black"
-      />
-      <Button
-        type="submit"
-        variant="outline"
-        disabled={fetcher.state !== "idle"}
-        className="shrink-0 px-4 py-2 text-sm"
-      >
-        Apply
-      </Button>
+    <div className="space-y-2">
+      <div className="flex gap-2">
+        <input
+          type="text"
+          name="discountCode"
+          required
+          placeholder="Discount code"
+          aria-label="Discount code"
+          autoComplete="off"
+          onChange={() => setRefusal(null)}
+          className="min-w-0 flex-1 border border-neutral-400 bg-white px-3 py-2 text-neutral-900 text-sm outline-none transition-colors placeholder:text-neutral-500 focus:border-black"
+        />
+        <Button
+          type="submit"
+          variant="outline"
+          disabled={fetcher.state !== "idle"}
+          className="shrink-0 px-4 py-2 text-sm"
+        >
+          Apply
+        </Button>
+      </div>
+      {refusal && (
+        <p className="text-red-800 text-sm" role="alert">
+          {refusal}
+        </p>
+      )}
     </div>
   );
+}
 }
 
 /**
@@ -185,7 +228,11 @@ function DiscountCodes({ codes }: { codes: string[] }) {
           // Keyed by the codes on the cart: when one is added the field is
           // replaced by an empty one, ready for the next. The applied code
           // is then read from the list above, not from the box.
-          <DiscountField key={codes.join(",")} fetcher={fetcher} />
+          <DiscountField
+            key={codes.join(",")}
+            fetcher={fetcher}
+            codes={codes}
+          />
         )}
       </CartForm>
     </div>

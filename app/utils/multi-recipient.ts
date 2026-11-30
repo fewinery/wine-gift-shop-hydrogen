@@ -363,12 +363,24 @@ export interface QuoteRequest {
   shippingMethod: string;
 }
 
+/** One discount Shopify applied, by the name it has in Shopify admin. */
+export interface QuoteDiscount {
+  title: string;
+  amount: number;
+  /** What it takes money off: the gifts, or the shipping. */
+  appliesTo: "gifts" | "shipping";
+}
+
 /** Shopify's own figures for one recipient: their gifts, to their address. */
 export interface RecipientQuote {
   currencyCode: string;
   /** The gifts before any discount. */
   merchandise: number;
+  /** Every discount together, on the gifts and on the shipping. */
   discount: number;
+  /** The same money, discount by discount, so the shopper can see which
+   * offers applied. Adds up to `discount`. */
+  discounts: QuoteDiscount[];
   shipping: number;
   tax: number;
   total: number;
@@ -529,6 +541,50 @@ export function buildQuoteRequest(
   };
 }
 
+/** How a discount is labelled on the page, e.g. "Discount: Member 40%" or
+ * "Shipping discount: Free shipping". */
+export function discountLabel(discount: QuoteDiscount) {
+  return discount.appliesTo === "shipping"
+    ? `Shipping discount: ${discount.title}`
+    : `Discount: ${discount.title}`;
+}
+
+/**
+ * Shopify says when a code cannot be combined with "your existing
+ * discounts", but not which ones. When the recipient has some, name them.
+ */
+export function existingDiscountsNote(
+  notice: string,
+  discounts: QuoteDiscount[],
+): string {
+  if (discounts.length === 0 || !/existing discount/i.test(notice)) {
+    return "";
+  }
+  const names = [...new Set(discounts.map((discount) => discount.title))];
+  return `Already applied to this recipient: ${names.join(", ")}.`;
+}
+
+/**
+ * Discounts with the same name and target added together: one offer applied
+ * to five recipients is one line with the combined amount.
+ */
+export function mergeDiscounts(lists: QuoteDiscount[][]): QuoteDiscount[] {
+  const merged = new Map<string, QuoteDiscount>();
+  for (const list of lists) {
+    for (const discount of list) {
+      const key = `${discount.appliesTo}:${discount.title}`;
+      const existing = merged.get(key);
+      if (existing) {
+        existing.amount =
+          Math.round((existing.amount + discount.amount) * 100) / 100;
+      } else {
+        merged.set(key, { ...discount });
+      }
+    }
+  }
+  return [...merged.values()];
+}
+
 /**
  * The whole order's figures, available only once every recipient has been
  * priced. Until then a total would be a number that is about to change, so
@@ -542,6 +598,7 @@ export function totalQuotes(
     return null;
   }
   const totals = { merchandise: 0, discount: 0, shipping: 0, tax: 0, total: 0 };
+  const discountLists: QuoteDiscount[][] = [];
   for (const recipient of recipients) {
     const state = quotes[recipient.id];
     if (state?.status !== "ready") {
@@ -552,8 +609,9 @@ export function totalQuotes(
     totals.shipping += state.quote.shipping;
     totals.tax += state.quote.tax;
     totals.total += state.quote.total;
+    discountLists.push(state.quote.discounts ?? []);
   }
-  return totals;
+  return { ...totals, discounts: mergeDiscounts(discountLists) };
 }
 
 const STORAGE_PREFIX = "multi-recipient:v1:";

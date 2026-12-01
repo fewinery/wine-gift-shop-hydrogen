@@ -58,6 +58,36 @@ export function AddToCartButton({
   );
 }
 
+/**
+ * Whether Shopify refused the add, going by what the cart action returns:
+ * user errors, or a warning about the product itself (out of stock, not
+ * enough stock, not available to this buyer). Discount warnings are not
+ * about the add and do not count.
+ */
+function addWasRefused(data: unknown): boolean {
+  const result = data as
+    | {
+        userErrors?: unknown[] | null;
+        warnings?: Array<{ code?: string | null } | null> | null;
+        errors?: unknown[] | null;
+      }
+    | null
+    | undefined;
+  if (!result) {
+    return false;
+  }
+  if (
+    (result.userErrors?.length ?? 0) > 0 ||
+    (result.errors?.length ?? 0) > 0
+  ) {
+    return true;
+  }
+  return (result.warnings ?? []).some((warning) => {
+    const code = warning?.code ?? "";
+    return code.startsWith("MERCHANDISE_") || code.startsWith("PRODUCT_");
+  });
+}
+
 function AddToCartButtonContent({
   fetcher,
   children,
@@ -73,16 +103,17 @@ function AddToCartButtonContent({
   analytics?: unknown;
   [key: string]: any;
 }) {
-  const { open: openCartDrawer } = useCartDrawerStore();
+  const { open: openCartDrawer, setAddFailed } = useCartDrawerStore();
   const prevStateRef = useRef<"idle" | "submitting" | "loading">("idle");
   const isLoading = fetcher.state !== "idle";
 
   useEffect(() => {
     if (prevStateRef.current !== "idle" && fetcher.state === "idle") {
+      setAddFailed(addWasRefused(fetcher.data));
       openCartDrawer();
     }
     prevStateRef.current = fetcher.state;
-  }, [fetcher.state, openCartDrawer]);
+  }, [fetcher.state, fetcher.data, openCartDrawer, setAddFailed]);
 
   return (
     <AddToCartAnalytics fetcher={fetcher}>

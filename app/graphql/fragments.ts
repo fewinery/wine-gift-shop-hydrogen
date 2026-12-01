@@ -361,6 +361,13 @@ export const CART_QUERY_FRAGMENT = `#graphql
       }
       email
       phone
+      # Set when a signed-in customer is buying for a company (B2B). Shopify
+      # then only lets that cart hold products from the company's catalog.
+      purchasingCompany {
+        company {
+          name
+        }
+      }
     }
     lines(first: $numCartLines) {
       nodes {

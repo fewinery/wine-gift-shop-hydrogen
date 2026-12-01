@@ -10,6 +10,8 @@ import { useState } from "react";
 import { Image } from "~/components/image";
 import { cn } from "~/utils/cn";
 import {
+  discountLabel,
+  existingDiscountsNote,
   GIFT_FROM_MAX,
   GIFT_MESSAGE_MAX,
   GIFT_TO_MAX,
@@ -170,10 +172,30 @@ function Delivery({
       </div>
       <dl className="space-y-1 text-sm sm:max-w-sm">
         <CostRow label="Gifts" value={money(quote.merchandise)} />
-        {quote.discount > 0 && (
+        {/* Each discount by its name, under what it takes money off.
+            Without names (an older answer) the one combined line stays. */}
+        {(quote.discounts ?? [])
+          .filter((discount) => discount.appliesTo === "gifts")
+          .map((discount) => (
+            <CostRow
+              key={discount.title}
+              label={discountLabel(discount)}
+              value={`-${money(discount.amount)}`}
+            />
+          ))}
+        {!quote.discounts?.length && quote.discount > 0 && (
           <CostRow label="Discount" value={`-${money(quote.discount)}`} />
         )}
         <CostRow label="Shipping" value={money(quote.shipping)} />
+        {(quote.discounts ?? [])
+          .filter((discount) => discount.appliesTo === "shipping")
+          .map((discount) => (
+            <CostRow
+              key={discount.title}
+              label={discountLabel(discount)}
+              value={`-${money(discount.amount)}`}
+            />
+          ))}
         <CostRow label="Tax" value={money(quote.tax)} />
         {quote.taxLines.map((line) => (
           <div
@@ -192,7 +214,7 @@ function Delivery({
       </dl>
       {quote.notices.map((notice) => (
         <p key={notice} className="text-amber-900 text-sm">
-          {notice}
+          {notice} {existingDiscountsNote(notice, quote.discounts ?? [])}
         </p>
       ))}
     </div>

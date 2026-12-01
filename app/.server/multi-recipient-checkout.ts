@@ -53,6 +53,7 @@ const DRAFT_CREATE = `
         totalPriceSet { shopMoney { amount } }
         taxLines { title priceSet { shopMoney { amount } } }
         shippingLine { title }
+        platformDiscounts { title code }
         lineItems(first: 50) {
           nodes {
             title
@@ -105,6 +106,10 @@ interface CreatedDraft {
   totalPriceSet: Money;
   taxLines: Array<{ title: string; priceSet: Money }>;
   shippingLine?: { title?: string | null } | null;
+  platformDiscounts?: Array<{
+    title?: string | null;
+    code?: string | null;
+  }> | null;
   lineItems: {
     nodes: Array<{
       title: string;
@@ -250,6 +255,8 @@ interface Child {
   shippingTitle: string;
   taxLines: Array<{ title: string; amount: number }>;
   lines: Array<{ title: string; quantity: number; unit: number }>;
+  /** The names of the discounts Shopify applied to this recipient. */
+  discountTitles: string[];
 }
 
 type ChildResult = { child: Child } | { error: string };
@@ -402,6 +409,9 @@ export async function createMultiRecipientCheckout({
           quantity: line.quantity,
           unit: cents(line.originalUnitPriceSet),
         })),
+        discountTitles: (draft.platformDiscounts ?? [])
+          .map((entry) => entry.title?.trim() || entry.code?.trim())
+          .filter((title): title is string => Boolean(title)),
       },
     };
   }
@@ -501,6 +511,13 @@ export async function createMultiRecipientCheckout({
   }
 
   const discount = listed + shipping + tax - expected;
+  // The parent's one discount line is named after the discounts that really
+  // applied to the recipients. Naming it after the cart's codes showed a code
+  // at checkout, and on the order, even when Shopify had not used it.
+  const discountTitle =
+    [...new Set(children.flatMap((child) => child.discountTitles))]
+      .join(", ")
+      .slice(0, 255) || "Discounts";
   if (discount < 0) {
     // The children cost more than their listed prices add up to. There is no
     // honest way to show that as a line, so stop rather than guess.
@@ -535,7 +552,7 @@ export async function createMultiRecipientCheckout({
             appliedDiscount: {
               value: Number(decimal(discount)),
               valueType: "FIXED_AMOUNT",
-              title: discountCodes.join(", ") || "Discounts",
+              title: discountTitle,
             },
           }
         : {}),

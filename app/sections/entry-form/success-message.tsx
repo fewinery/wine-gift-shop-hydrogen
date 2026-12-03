@@ -145,7 +145,7 @@ export const successMessageInputs: InspectorGroup["inputs"] = [
     name: "successMessage",
     label: "Description",
     defaultValue:
-      '<p>In the meantime, <a href="https://obbligatonapa.com/">CLICK HERE</a> to explore our full wine collection and the Obbligato Club Membership, offering flexible membership options, shipping discounts, savings of up to 20%, and instant rewards through our WinePlus Loyalty Program.</p>',
+      '<p>In the meantime, explore our full wine collection and club membership options.</p>',
     helpText: "Sits under the title. Links are allowed.",
   },
   {

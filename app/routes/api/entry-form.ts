@@ -207,7 +207,7 @@ async function enrichShopifyCustomer({
           key: BIRTH_DATE_KEY,
           type: "date",
           value: dateOfBirth,
-                },
+        },
       ],
     },
     // Submitting the form is the opt-in (its fine print says entrants agree

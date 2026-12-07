@@ -134,10 +134,92 @@ export const themeSchema: HydrogenThemeSchema = {
       group: "Scrolling announcements",
       inputs: [
         {
+          type: "heading",
+          label: "Message 1",
+        },
+        {
           type: "richtext",
           name: "topbarText",
           label: "Content",
           defaultValue: "",
+        },
+        {
+          type: "text",
+          name: "topbarStartsAt",
+          label: "Message 1 start (PT)",
+          defaultValue: "",
+          placeholder: "2026-11-01 09:00",
+          helpText:
+            "Pacific time (PT), format YYYY-MM-DD HH:mm, e.g. <strong>2026-11-01 09:00</strong>. Leave empty to show right away.",
+        },
+        {
+          type: "text",
+          name: "topbarEndsAt",
+          label: "Message 1 end (PT)",
+          defaultValue: "",
+          placeholder: "2026-11-02 00:00",
+          helpText:
+            "Pacific time (PT). The message disappears at this exact time. Leave empty for no end. In the editor, messages outside their dates show faded.",
+        },
+        {
+          type: "heading",
+          label: "Message 2",
+        },
+        {
+          type: "richtext",
+          name: "topbarText2",
+          label: "Content",
+          defaultValue: "",
+        },
+        {
+          type: "text",
+          name: "topbarStartsAt2",
+          label: "Message 2 start (PT)",
+          defaultValue: "",
+          placeholder: "2026-11-01 09:00",
+          helpText:
+            "Pacific time (PT), format YYYY-MM-DD HH:mm, e.g. <strong>2026-11-01 09:00</strong>. Leave empty to show right away.",
+        },
+        {
+          type: "text",
+          name: "topbarEndsAt2",
+          label: "Message 2 end (PT)",
+          defaultValue: "",
+          placeholder: "2026-11-02 00:00",
+          helpText:
+            "Pacific time (PT). The message disappears at this exact time. Leave empty for no end. In the editor, messages outside their dates show faded.",
+        },
+        {
+          type: "heading",
+          label: "Message 3",
+        },
+        {
+          type: "richtext",
+          name: "topbarText3",
+          label: "Content",
+          defaultValue: "",
+        },
+        {
+          type: "text",
+          name: "topbarStartsAt3",
+          label: "Message 3 start (PT)",
+          defaultValue: "",
+          placeholder: "2026-11-01 09:00",
+          helpText:
+            "Pacific time (PT), format YYYY-MM-DD HH:mm, e.g. <strong>2026-11-01 09:00</strong>. Leave empty to show right away.",
+        },
+        {
+          type: "text",
+          name: "topbarEndsAt3",
+          label: "Message 3 end (PT)",
+          defaultValue: "",
+          placeholder: "2026-11-02 00:00",
+          helpText:
+            "Pacific time (PT). The message disappears at this exact time. Leave empty for no end. In the editor, messages outside their dates show faded.",
+        },
+        {
+          type: "heading",
+          label: "Bar settings",
         },
         {
           type: "range",

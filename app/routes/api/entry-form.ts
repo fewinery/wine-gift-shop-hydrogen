@@ -40,13 +40,25 @@ const FIND_CUSTOMER = `#graphql
 
 // "tagsAdd" is used rather than CustomerInput.tags because passing tags on
 // the input OVERWRITES every tag the customer already has.
+// The consent update matters for customers who already existed: the
+// Storefront customerCreate that sets acceptsMarketing never runs for them,
+// so without it Shopify kept them "Not subscribed" while Klaviyo had them
+// subscribed.
 const ENRICH_CUSTOMER = `#graphql
-  mutation entryFormEnrich($id: ID!, $tags: [String!]!, $input: CustomerInput!) {
+  mutation entryFormEnrich(
+    $id: ID!
+    $tags: [String!]!
+    $input: CustomerInput!
+    $consent: CustomerEmailMarketingConsentUpdateInput!
+  ) {
     tagsAdd(id: $id, tags: $tags) {
       userErrors { field message }
     }
     customerUpdate(input: $input) {
       customer { id }
+      userErrors { field message }
+    }
+    customerEmailMarketingConsentUpdate(input: $consent) {
       userErrors { field message }
     }
   }
@@ -195,14 +207,25 @@ async function enrichShopifyCustomer({
           key: BIRTH_DATE_KEY,
           type: "date",
           value: dateOfBirth,
-        },
+                },
       ],
+    },
+    // Submitting the form is the opt-in (its fine print says entrants agree
+    // to marketing emails), so Shopify records the same consent Klaviyo does.
+    consent: {
+      customerId,
+      emailMarketingConsent: {
+        marketingState: "SUBSCRIBED",
+        marketingOptInLevel: "SINGLE_OPT_IN",
+        consentUpdatedAt: new Date().toISOString(),
+      },
     },
   });
 
   const userErrors = [
     ...(result?.data?.tagsAdd?.userErrors ?? []),
     ...(result?.data?.customerUpdate?.userErrors ?? []),
+    ...(result?.data?.customerEmailMarketingConsentUpdate?.userErrors ?? []),
   ];
   if (userErrors.length || result?.errors) {
     console.error(
@@ -210,7 +233,9 @@ async function enrichShopifyCustomer({
       JSON.stringify(userErrors.length ? userErrors : result.errors),
     );
   } else {
-    console.log("Admin API enrichment ok: tag and birth date written");
+    console.log(
+      "Admin API enrichment ok: tag, birth date and email consent written",
+    );
   }
 }
 

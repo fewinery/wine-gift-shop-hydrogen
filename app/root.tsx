@@ -22,7 +22,10 @@ import { getB2BLocationLabel, isB2BEnabled } from "./.server/b2b";
 import { loadCriticalData, loadDeferredData } from "./.server/root";
 import { Footer } from "./components/layout/footer";
 import { Header } from "./components/layout/header";
-import { ScrollingAnnouncement } from "./components/layout/scrolling-announcement";
+import {
+  hasLiveAnnouncement,
+  ScrollingAnnouncement,
+} from "./components/layout/scrolling-announcement";
 import { AgeVerificationPopup } from "./components/root/age-verification-popup";
 import { CustomAnalytics } from "./components/root/custom-analytics";
 import { GenericError } from "./components/root/generic-error";
@@ -131,8 +134,9 @@ export function RootLayout({ children }: { children: React.ReactNode }) {
   const nonce = useNonce();
   const data = useRouteLoaderData<RootLoader>("root");
   const locale = data?.selectedLocale ?? DEFAULT_LOCALE;
-  const { topbarHeight, topbarText, favicon, googleSiteVerification } =
-    useThemeSettings();
+  const themeSettings = useThemeSettings();
+  const { topbarHeight, favicon, googleSiteVerification } = themeSettings;
+  const showTopbar = hasLiveAnnouncement(themeSettings);
   // Accept either the full <meta> tag Search Console shows or just its code.
   const siteVerification =
     typeof googleSiteVerification === "string"
@@ -182,7 +186,7 @@ export function RootLayout({ children }: { children: React.ReactNode }) {
         style={
           {
             opacity: 0,
-            "--initial-topbar-height": `${topbarText || data?.b2bLocation ? topbarHeight : 0}px`,
+            "--initial-topbar-height": `${showTopbar || data?.b2bLocation ? topbarHeight : 0}px`,
           } as CSSProperties
         }
         className="bg-background text-body antialiased opacity-100! transition-opacity duration-300"

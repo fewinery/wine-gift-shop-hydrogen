@@ -19,6 +19,7 @@ import { Section } from "~/components/section";
 import { PRODUCT_CARD_FRAGMENT } from "~/graphql/fragments";
 import { cn } from "~/utils/cn";
 import { getFeaturedProducts } from "~/utils/featured-products";
+import { excludeHiddenFromSearch } from "~/utils/product-tags";
 import { NoResults } from "./no-results";
 import { PopularKeywords } from "./popular-searches";
 
@@ -35,7 +36,7 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
   if (searchTerm) {
     const data = await storefront.query<SearchQuery>(SEARCH_QUERY, {
       variables: {
-        searchTerm,
+        searchTerm: excludeHiddenFromSearch(searchTerm),
         ...getPaginationVariables(request, { pageBy: 16 }),
         country: storefront.i18n.country,
         language: storefront.i18n.language,

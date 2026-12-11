@@ -17,6 +17,7 @@ import type {
 } from "~/types/predictive-search";
 import { createDropInBlogClient } from "~/utils/dropinblog";
 import { transformDropInBlogPost } from "~/utils/dropinblog-transform";
+import { hidesFromSearch } from "~/utils/product-tags";
 
 type PredictiveSearchResultItem =
   | PredictiveArticleFragment
@@ -187,10 +188,14 @@ function normalizePredictiveSearchResults(
     });
   }
 
-  if (predictiveSearch.products.length) {
+  const visibleProducts = predictiveSearch.products.filter(
+    (product) => !hidesFromSearch(product.tags),
+  );
+
+  if (visibleProducts.length) {
     results.push({
       type: "products",
-      items: predictiveSearch.products.map(
+      items: visibleProducts.map(
         (product: PredictiveProductFragment) => {
           const selectedVariant = product.selectedOrFirstAvailableVariant;
           const optionsObject = mapSelectedProductOptionToObject(
@@ -352,6 +357,7 @@ const PREDICTIVE_SEARCH_QUERY = `#graphql
     handle
     trackingParameters
     vendor
+    tags
     featuredImage {
       url
       altText

@@ -43,9 +43,35 @@ export async function action({ request, context }: ActionFunctionArgs) {
   // an add replace `result`, which would hide anything Shopify refused.
   let added: CartQueryDataReturn | undefined;
 
-  switch (cartFormAction) {
+    switch (cartFormAction) {
     case CartForm.ACTIONS.LinesAdd: {
+      const hadCart = Boolean(cart.getCartId());
       result = await cart.addLines(inputs.lines as CartLineInput[]);
+      // The first add of a visit creates the cart. Shopify can create the
+      // cart but leave the product out on that same call, so the drawer
+      // showed an error and an empty cart until the shopper clicked again.
+      // Do that second try here, once, only when the new cart came back
+      // empty - so nothing can ever be added twice.
+      if (
+        !hadCart &&
+        result?.cart?.id &&
+        (result.cart.totalQuantity ?? 0) === 0
+      ) {
+        console.warn(
+          "[cart] new cart came back empty, adding again",
+          JSON.stringify({
+            userErrors: result.userErrors,
+            warnings: result.warnings,
+            errors: result.errors,
+          }),
+        );
+        const retry = await cart.addLines(inputs.lines as CartLineInput[], {
+          cartId: result.cart.id,
+        });
+        if (retry?.cart?.id) {
+          result = retry;
+        }
+      }
       added = result;
       if (inputs.cartNote) {
         const newNote = (inputs.cartNote as string).trim();

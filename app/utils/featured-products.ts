@@ -8,12 +8,13 @@ import { maybeFilterOutCombinedListingsQuery } from "~/utils/combined-listings";
 export async function getFeaturedProducts(
   storefront: LoaderFunctionArgs["context"]["storefront"],
   buyer?: BuyerInput,
+  count = 8,
 ) {
   const featuredProductsData = await storefront.query<FeaturedProductsQuery>(
     FEATURED_PRODUCTS_QUERY,
     {
       variables: {
-        pageBy: 8,
+        pageBy: count,
         country: storefront.i18n.country,
         language: storefront.i18n.language,
         query: maybeFilterOutCombinedListingsQuery,

@@ -21,6 +21,7 @@ interface FeaturedProductsSectionData {
   selectionMethod: "auto" | "collection" | "manual";
   collection?: WeaverseCollection;
   products?: WeaverseProduct[];
+  productsCount?: number;
 }
 
 interface FeaturedProductsProps
@@ -36,6 +37,7 @@ export default function FeaturedProducts(props: FeaturedProductsProps) {
     selectionMethod,
     collection,
     products,
+    productsCount,
     children,
     ...rest
   } = props;
@@ -47,10 +49,10 @@ export default function FeaturedProducts(props: FeaturedProductsProps) {
 }
 
 const COLLECTION_PRODUCTS_QUERY = `#graphql
-  query collectionProducts($country: CountryCode, $language: LanguageCode, $handle: String!, $buyer: BuyerInput)
+  query collectionProducts($country: CountryCode, $language: LanguageCode, $handle: String!, $first: Int = 8, $buyer: BuyerInput)
   @inContext(country: $country, language: $language, buyer: $buyer) {
     collection(handle: $handle) {
-      products(first: 8) {
+      products(first: $first) {
         nodes {
           ...ProductCard
         }
@@ -79,7 +81,12 @@ export const loader = async ({
   weaverse,
 }: ComponentLoaderArgs<FeaturedProductsSectionData>) => {
   const { language, country } = weaverse.storefront.i18n;
-  const { selectionMethod = "auto", collection, products } = data;
+  const {
+    selectionMethod = "auto",
+    collection,
+    products,
+    productsCount = 8,
+  } = data;
 
   // B2B storefronts show no products until a buyer is logged in.
   const b2b = await getB2BListingContext(weaverse);
@@ -95,6 +102,7 @@ export const loader = async ({
           country,
           language,
           handle: collection.handle,
+          first: productsCount,
           buyer: b2b.buyer,
         },
       },
@@ -132,6 +140,7 @@ export const loader = async ({
   const { featuredProducts } = await getFeaturedProducts(
     weaverse.storefront as Storefront<I18nLocale>,
     b2b.buyer,
+    productsCount,
   );
   return { products: featuredProducts };
 };
@@ -177,6 +186,19 @@ export const schema = createSchema({
           condition: (data: FeaturedProductsSectionData) =>
             data.selectionMethod === "manual",
         },
+        {
+          type: "range",
+          name: "productsCount",
+          label: "Number of products",
+          configs: {
+            min: 1,
+            max: 24,
+            step: 1,
+          },
+          defaultValue: 8,
+          condition: (data: FeaturedProductsSectionData) =>
+            data.selectionMethod !== "manual",
+        },
       ],
     },
     {
@@ -191,6 +213,7 @@ export const schema = createSchema({
   presets: {
     gap: 32,
     selectionMethod: "auto",
+    productsCount: 8,
     children: [
       {
         type: "featured-products--header",

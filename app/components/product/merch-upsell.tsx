@@ -92,12 +92,15 @@ function MerchTile({
   product,
   entry,
   addLabel,
+  boxWidth,
   onQuantity,
   onPickVariant,
 }: {
   product: MerchProduct;
   entry: { variantId: string; quantity: number } | undefined;
   addLabel: string;
+  /** Pixels, set in the editor. 0 or empty keeps the standard size. */
+  boxWidth?: number;
   onQuantity: (next: number) => void;
   onPickVariant: (variantId: string) => void;
 }) {
@@ -124,12 +127,14 @@ function MerchTile({
         // border-2 on every state, selected or not, so picking a tile never
         // nudges the row by a pixel. The selected stroke uses the Add to cart
         // button's own colour.
-        "flex w-[150px] shrink-0 snap-start flex-col border-2 p-2 transition-colors sm:w-[170px]",
+        "flex shrink-0 snap-start flex-col border-2 p-2 transition-colors",
+        !boxWidth && "w-[150px] sm:w-[170px]",
         isSelected
           ? "border-(--btn-primary-bg)"
           : "border-neutral-300 hover:border-neutral-600",
         isSoldOut && "opacity-50",
       )}
+      style={boxWidth ? { width: `${boxWidth}px` } : undefined}
     >
       {image?.url && (
         <img
@@ -201,12 +206,21 @@ export function MerchUpsellPicker({
   products,
   selection,
   onChange,
+  arrows = true,
+  boxWidth,
+  spacing,
 }: {
   heading: string;
   addLabel?: string;
   products: MerchProduct[];
   selection: MerchSelection;
   onChange: (next: MerchSelection) => void;
+  /** Off: no arrows; the row still scrolls by swiping. */
+  arrows?: boolean;
+  /** Width of each box in pixels. 0 or empty keeps the standard size. */
+  boxWidth?: number;
+  /** Space between boxes in pixels. Empty keeps the standard 12px. */
+  spacing?: number;
 }) {
   const row = useRowScroll(products.length);
 
@@ -238,7 +252,9 @@ export function MerchUpsellPicker({
     return null;
   }
 
-  const showArrows = row.canScrollPrev || row.canScrollNext;
+  // Shown only when there is more to scroll to, and only if the editor has
+  // not switched them off.
+  const showArrows = arrows && (row.canScrollPrev || row.canScrollNext);
 
   return (
     <div className="space-y-4">
@@ -258,6 +274,9 @@ export function MerchUpsellPicker({
           ref={row.ref}
           onScroll={row.update}
           className="flex min-w-0 flex-1 snap-x gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          style={
+            typeof spacing === "number" ? { gap: `${spacing}px` } : undefined
+          }
         >
           {products.map((product) => (
             <MerchTile
@@ -265,6 +284,7 @@ export function MerchUpsellPicker({
               product={product}
               entry={selection[product.id]}
               addLabel={addLabel}
+              boxWidth={boxWidth}
               onQuantity={(next) => setQuantity(product, next)}
               onPickVariant={(variantId) => pickVariant(product, variantId)}
             />

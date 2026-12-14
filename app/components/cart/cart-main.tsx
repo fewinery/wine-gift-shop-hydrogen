@@ -1,4 +1,5 @@
 import { useOptimisticCart } from "@shopify/hydrogen";
+import { useThemeSettings } from "@weaverse/hydrogen";
 import clsx from "clsx";
 import { useRef } from "react";
 import useScroll from "react-use/esm/useScroll";
@@ -7,6 +8,7 @@ import { Link } from "~/components/link";
 import { ScrollArea } from "~/components/scroll-area";
 import type { CartLayoutType } from "~/types/others";
 import { groupBundles } from "~/utils/bundle";
+import { CartAddOns } from "./cart-add-ons";
 import { CartBundleItem } from "./cart-bundle-item";
 import { CartLineItem } from "./cart-line-item";
 import { CartNotice } from "./cart-notice";
@@ -72,13 +74,21 @@ export function CartMain({
   const cart = useOptimisticCart<CartApiQueryFragment>(originalCart);
   const linesCount = Boolean(cart?.lines?.nodes?.length || 0);
   const cartHasItems = Boolean(cart) && cart.totalQuantity > 0;
+  // The compact drawer is a per-brand choice in Theme settings -> Cart. It
+  // marks the drawer with data-compact, and the items, totals and buttons
+  // inside shrink with "group-data-compact/cart:" classes. The cart page is
+  // never compact.
+  const { cartCompactDrawer } = useThemeSettings();
+  const compact = layout === "drawer" && cartCompactDrawer === true;
 
   return (
     <>
       <CartNotice cart={cart} layout={layout} />
       <CartEmpty hidden={linesCount} onClose={onClose} layout={layout} />
       <div
+        data-compact={compact || undefined}
         className={clsx(
+          "group/cart",
           // min-w-0 so the column is the drawer's width, not the widest thing
           // inside it. A grid item defaults to min-width:auto, so one long
           // product name or offer label stretches the column past the drawer
@@ -124,7 +134,7 @@ export function CartMain({
               className={clsx(
                 "grid min-w-0 px-4",
                 layout === "page" && "gap-9",
-                layout === "drawer" && "gap-5",
+                layout === "drawer" && "gap-5 group-data-compact/cart:gap-3",
               )}
             >
               {/* Pieces added together as one bundle are shown as one item;
@@ -149,6 +159,9 @@ export function CartMain({
                 ),
               )}
             </ul>
+            {/* Banners, merch and a wood card for what is in the cart,
+                scrolling with the items. Off unless turned on per brand. */}
+            {cartHasItems && <CartAddOns cart={cart} />}
           </ScrollArea>
         </div>
         {cartHasItems && <CartSummary cart={cart} layout={layout} />}

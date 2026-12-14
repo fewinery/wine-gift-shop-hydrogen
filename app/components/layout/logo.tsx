@@ -1,7 +1,7 @@
 import { Image } from "@shopify/hydrogen";
 import { useThemeSettings } from "@weaverse/hydrogen";
 import clsx from "clsx";
-import type { ElementType } from "react";
+import type { CSSProperties, ElementType } from "react";
 import { useRouteLoaderData } from "react-router";
 import { Link } from "~/components/link";
 import { useShopMenu } from "~/hooks/use-shop-menu";
@@ -133,6 +133,8 @@ export function Logo() {
     logoData: configuredLogo,
     transparentLogoData,
     logoWidth,
+    customMobileLogoWidth,
+    mobileLogoWidth,
     headerLogoLayout,
   } = useThemeSettings();
   const rootData = useRouteLoaderData<RootLoader>("root");
@@ -146,6 +148,12 @@ export function Logo() {
   // the left and "mr-auto" pushes the menu trigger and actions to the right
   // edge. Every other layout keeps the original centred mobile logo.
   const badgesLayout = headerLogoLayout === "logoWithBadges";
+  // Below lg the header shows its mobile menu, and the logo can have a width
+  // of its own there. Off, the logo keeps the one width on every screen.
+  const mobileWidth =
+    logoData && customMobileLogoWidth && mobileLogoWidth
+      ? mobileLogoWidth
+      : null;
 
   return (
     <Link
@@ -159,8 +167,18 @@ export function Logo() {
       )}
     >
       <div
-        className="relative h-full"
-        style={{ width: logoData ? logoWidth : "auto" }}
+        className={cn(
+          "relative h-full",
+          mobileWidth && "w-(--logo-width-mobile) lg:w-(--logo-width)",
+        )}
+        style={
+          mobileWidth
+            ? ({
+                "--logo-width": `${logoWidth}px`,
+                "--logo-width-mobile": `${mobileWidth}px`,
+              } as CSSProperties)
+            : { width: logoData ? logoWidth : "auto" }
+        }
       >
         {logoData ? (
           <>

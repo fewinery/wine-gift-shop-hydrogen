@@ -6,8 +6,8 @@ import {
 import { createSchema, type HydrogenComponentProps } from "@weaverse/hydrogen";
 import { useEffect, useRef, useState } from "react";
 import { useLoaderData } from "react-router";
-import { ArrowLeft, ArrowRight } from "~/components/icons";
 import { Link } from "~/components/link";
+import { ScrollArrow } from "~/components/product/add-stepper";
 import { AddToCartButton } from "~/components/product/add-to-cart-button";
 import {
   getMerchLines,
@@ -45,6 +45,54 @@ interface ProductATCButtonsProps extends HydrogenComponentProps {
   woodCardHeading: string;
   winePickerHeading: string;
   winePickerAddText: string;
+  merchArrows?: boolean;
+  merchBoxWidth?: number;
+  merchSpacing?: number;
+  woodCardArrows?: boolean;
+  woodCardBoxWidth?: number;
+  woodCardSpacing?: number;
+}
+
+/** Inline width for an add-on box, or nothing to keep the standard size. */
+function boxWidthStyle(width?: number) {
+  return width ? { width: `${width}px` } : undefined;
+}
+
+/** The wood card box's standard share of the row, used when no width is set
+ * in the editor. It grows with the screen. */
+function woodBoxClass(width?: number) {
+  return width ? "" : "w-[42%] sm:w-[34%] lg:w-[23%] xl:w-[18%]";
+}
+
+/** A wood card arrow, unless the editor has switched them off. Shoppers can
+ * still swipe the row either way. */
+function WoodCardArrow({
+  show,
+  direction,
+  disabled,
+  onClick,
+}: {
+  show: boolean;
+  direction: "prev" | "next";
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  if (!show) {
+    return null;
+  }
+  return (
+    <ScrollArrow
+      direction={direction}
+      label={direction === "prev" ? "Previous wood cards" : "Next wood cards"}
+      disabled={disabled}
+      onClick={onClick}
+    />
+  );
+}
+
+/** Inline gap for an add-on row, or nothing to keep the standard 12px. */
+function rowGapStyle(spacing?: number) {
+  return typeof spacing === "number" ? { gap: `${spacing}px` } : undefined;
 }
 
 export default function ProductATCButtons(props: ProductATCButtonsProps) {
@@ -62,8 +110,21 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
     woodCardHeading,
     winePickerHeading,
     winePickerAddText,
+    merchArrows,
+    merchBoxWidth,
+    merchSpacing,
+    woodCardArrows,
+    woodCardBoxWidth,
+    woodCardSpacing,
     ...rest
   } = props;
+  // Sections saved before these settings existed have no value for them, so
+  // empty means "as before": arrows on, standard box size, 12px apart.
+  const showWoodCardArrows = woodCardArrows !== false;
+  // A set width from the editor, or the standard share of the row that grows
+  // with the screen.
+  const woodBoxStyle = boxWidthStyle(woodCardBoxWidth);
+  const woodBoxSize = woodBoxClass(woodCardBoxWidth);
   const { product, storeDomain } = useLoaderData<typeof productRouteLoader>();
   const [quantity] = useProductQuantity(product?.handle);
   const giftNoteText = GIFT_NOTE_TEXT;
@@ -271,6 +332,9 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
           products={merchProducts}
           selection={merchSelection}
           onChange={setMerchSelection}
+          arrows={merchArrows !== false}
+          boxWidth={merchBoxWidth}
+          spacing={merchSpacing}
         />
       )}
 
@@ -281,19 +345,17 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
           </p>
 
           <div className="flex min-w-0 items-center gap-2">
-            <button
-              type="button"
-              aria-label="Previous wood cards"
-              onClick={() => scrollWoodCards("prev")}
+            <WoodCardArrow
+              show={showWoodCardArrows}
+              direction="prev"
               disabled={!canScrollPrev}
-              className="flex shrink-0 items-center justify-center rounded-full border border-black bg-white p-2 disabled:cursor-not-allowed disabled:opacity-30"
-            >
-              <ArrowLeft />
-            </button>
+              onClick={() => scrollWoodCards("prev")}
+            />
 
             <div
               ref={woodCardsScrollRef}
               className="flex min-w-0 flex-1 snap-x gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              style={rowGapStyle(woodCardSpacing)}
             >
               {woodCards.map((woodCard) => {
                 const isSelected = selectedWoodCardId === woodCard.id;
@@ -313,12 +375,14 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
                       // border-2 on every state, selected or not, so picking a
                       // card never nudges the row by a pixel. The selected
                       // stroke uses the Add to cart button's own colour.
-                      "w-[42%] shrink-0 snap-start border-2 p-2 text-left transition-colors sm:w-[34%] lg:w-[23%] xl:w-[18%]",
+                      "shrink-0 snap-start border-2 p-2 text-left transition-colors",
+                      woodBoxSize,
                       isSelected
                         ? "border-(--btn-primary-bg)"
                         : "border-neutral-300 hover:border-neutral-600",
                       !variant && "cursor-not-allowed opacity-50",
                     )}
+                    style={woodBoxStyle}
                   >
                     {woodCard.featuredImage?.url && (
                       <img
@@ -342,15 +406,12 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
               })}
             </div>
 
-            <button
-              type="button"
-              aria-label="Next wood cards"
-              onClick={() => scrollWoodCards("next")}
+            <WoodCardArrow
+              show={showWoodCardArrows}
+              direction="next"
               disabled={!canScrollNext}
-              className="flex shrink-0 items-center justify-center rounded-full border border-black bg-white p-2 disabled:cursor-not-allowed disabled:opacity-30"
-            >
-              <ArrowRight />
-            </button>
+              onClick={() => scrollWoodCards("next")}
+            />
           </div>
         </div>
       )}
@@ -647,11 +708,59 @@ export const schema = createSchema({
             "Shown above the merch row. The row only appears when the product has a custom.merch_upsell metafield whose entry is Active.",
         },
         {
+          type: "switch",
+          label: "Merch arrows",
+          name: "merchArrows",
+          defaultValue: true,
+          helpText:
+            "On: arrows appear when there are more items than fit. Off: no arrows; shoppers can still swipe the row.",
+        },
+        {
+          type: "range",
+          label: "Merch box width",
+          name: "merchBoxWidth",
+          configs: { min: 0, max: 300, step: 5, unit: "px" },
+          defaultValue: 0,
+          helpText:
+            "0 keeps the standard size (150px, 170px on larger screens).",
+        },
+        {
+          type: "range",
+          label: "Merch box spacing",
+          name: "merchSpacing",
+          configs: { min: 0, max: 40, step: 2, unit: "px" },
+          defaultValue: 12,
+        },
+        {
           type: "text",
           label: "Wood card heading",
           name: "woodCardHeading",
           defaultValue: "IS THIS A GIFT? CONSIDER ADDING A WOOD CARD",
           placeholder: "IS THIS A GIFT? CONSIDER ADDING A WOOD CARD",
+        },
+        {
+          type: "switch",
+          label: "Wood card arrows",
+          name: "woodCardArrows",
+          defaultValue: true,
+          helpText:
+            "Turn off when all the wood cards fit in one row. Shoppers can still swipe the row.",
+        },
+        {
+          type: "range",
+          label: "Wood card box width",
+          name: "woodCardBoxWidth",
+          configs: { min: 0, max: 300, step: 5, unit: "px" },
+          defaultValue: 0,
+          helpText:
+            "0 keeps the standard size, a share of the row that grows with the screen.",
+        },
+        {
+          type: "range",
+          label: "Wood card box spacing",
+          name: "woodCardSpacing",
+          configs: { min: 0, max: 40, step: 2, unit: "px" },
+          defaultValue: 12,
         },
         {
           type: "text",

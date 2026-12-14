@@ -37,6 +37,7 @@ export default hydrogenRoutes([
         "routes/api/multi-recipient-checkout.ts",
       ),
       route("multi-recipient/split", "routes/api/multi-recipient-split.ts"),
+      route("cart-add-ons", "routes/api/cart-add-ons.ts"),
       route("products", "routes/api/products.ts"),
       route(":version/graphql.json", "routes/api/graphql.json.ts"),
       route("product/:productHandle/reviews?", "routes/api/product.ts"),

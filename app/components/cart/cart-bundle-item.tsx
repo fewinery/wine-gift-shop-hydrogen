@@ -96,7 +96,10 @@ export function CartBundleItem({
 
   return (
     <li
-      className="flex gap-4"
+      // The compact drawer (Theme settings -> Cart) shows items smaller:
+      // a 72px image and one text size down. The quantity and remove
+      // buttons keep their size, for fingers.
+      className="flex gap-4 group-data-compact/cart:gap-3 group-data-compact/cart:text-sm"
       style={{
         // Hidden, not removed, while the removal is on its way: the form
         // that sent it has to stay on the page.
@@ -109,13 +112,13 @@ export function CartBundleItem({
             width={250}
             height={250}
             data={image}
-            className="h-24 w-24 object-cover object-center"
+            className="h-24 w-24 object-cover object-center group-data-compact/cart:size-18"
             alt={title}
             aspectRatio="1/1"
           />
         )}
       </div>
-      <div className="flex min-w-0 grow flex-col gap-3">
+      <div className="flex min-w-0 grow flex-col gap-3 group-data-compact/cart:gap-2">
         <div className="flex min-w-0 justify-between gap-4">
           <div className="min-w-0">
             {product?.handle ? (

@@ -320,6 +320,29 @@ export const themeSchema: HydrogenThemeSchema = {
           defaultValue: 150,
         },
         {
+          type: "switch",
+          name: "customMobileLogoWidth",
+          label: "Different logo width on mobile",
+          defaultValue: false,
+          helpText:
+            "Off: phones and tablets use the logo width above. On: set their own width below.",
+        },
+        {
+          type: "range",
+          name: "mobileLogoWidth",
+          label: "Mobile logo width",
+          configs: {
+            min: 50,
+            max: 500,
+            step: 1,
+            unit: "px",
+          },
+          defaultValue: 120,
+          helpText:
+            "Used below 1024px wide, where the header switches to its mobile menu.",
+          condition: (theme) => theme.customMobileLogoWidth === true,
+        },
+        {
           type: "select",
           name: "headerLogoLayout",
           label: "Logo layout",

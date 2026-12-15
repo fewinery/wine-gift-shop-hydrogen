@@ -2220,6 +2220,154 @@ export const themeSchema: HydrogenThemeSchema = {
             theme.cartRecsEnabled !== false &&
             theme.cartRecsSource === "collection",
         },
+        {
+          type: "switch",
+          label: "Compact cart drawer",
+          name: "cartCompactDrawer",
+          defaultValue: false,
+          helpText:
+            "Smaller items (72px images, one text size down), tighter totals and shorter buttons in the cart drawer, leaving more room for products and add-ons. The quantity and remove buttons keep their size. The cart page is not affected.",
+        },
+        {
+          type: "switch",
+          label: 'Show "View cart" link in the drawer',
+          name: "cartShowViewCart",
+          defaultValue: true,
+        },
+        {
+          type: "switch",
+          label: "Add-ons in the cart",
+          name: "cartAddOnsEnabled",
+          defaultValue: false,
+          helpText:
+            "Shows banners, merch and wood cards in the cart drawer and on the cart page, based on what is in the cart. Merch and wood cards come from the same product metafields as the product page. Nothing is added until the shopper presses Add.",
+        },
+        {
+          type: "text",
+          label: "Merch heading",
+          name: "cartMerchHeading",
+          defaultValue: "Complete your gift",
+          placeholder: "Complete your gift",
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "text",
+          label: "Wood card heading",
+          name: "cartWoodCardHeading",
+          defaultValue: "Add a wood gift card",
+          placeholder: "Add a wood gift card",
+          helpText:
+            "The shopper can add one wood card from the cart; its gift message is then required before checkout.",
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "text",
+          label: "Banner 1 heading",
+          name: "cartBanner1Heading",
+          defaultValue: "",
+          placeholder: "Buy 2 bottles of Sparkling Wine, get a set of flutes",
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "textarea",
+          label: "Banner 1 text",
+          name: "cartBanner1Text",
+          defaultValue: "",
+          placeholder: "Use code 2FREEFLUTES. Add the set right here!",
+          helpText: "Leave the heading and text empty to hide this banner.",
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "select",
+          label: "Banner 1 shows when the cart has",
+          name: "cartBanner1Condition",
+          configs: {
+            options: [
+              { value: "any", label: "Any product" },
+              { value: "collection", label: "Products from a collection" },
+              { value: "product", label: "A specific product" },
+              { value: "tag", label: "Products with a tag" },
+            ],
+          },
+          defaultValue: "any",
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "text",
+          label: "Banner 1 collection, product or tag",
+          name: "cartBanner1Match",
+          defaultValue: "",
+          placeholder: "sparkling-wine",
+          helpText:
+            "A collection or product handle (the last part of its URL), or a tag. Separate several with commas.",
+          condition: (theme: any) =>
+            theme.cartAddOnsEnabled === true &&
+            (theme.cartBanner1Condition ?? "any") !== "any",
+        },
+        {
+          type: "range",
+          label: "Banner 1 minimum quantity",
+          name: "cartBanner1MinQuantity",
+          configs: { min: 1, max: 12, step: 1 },
+          defaultValue: 1,
+          helpText:
+            'How many of those items the cart must hold, e.g. 2 for "buy 2 bottles".',
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "text",
+          label: "Banner 2 heading",
+          name: "cartBanner2Heading",
+          defaultValue: "",
+          placeholder: "Buy 2 bottles of Sparkling Wine, get a set of flutes",
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "textarea",
+          label: "Banner 2 text",
+          name: "cartBanner2Text",
+          defaultValue: "",
+          placeholder: "Use code 2FREEFLUTES. Add the set right here!",
+          helpText: "Leave the heading and text empty to hide this banner.",
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "select",
+          label: "Banner 2 shows when the cart has",
+          name: "cartBanner2Condition",
+          configs: {
+            options: [
+              { value: "any", label: "Any product" },
+              { value: "collection", label: "Products from a collection" },
+              { value: "product", label: "A specific product" },
+              { value: "tag", label: "Products with a tag" },
+            ],
+          },
+          defaultValue: "any",
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "text",
+          label: "Banner 2 collection, product or tag",
+          name: "cartBanner2Match",
+          defaultValue: "",
+          placeholder: "sparkling-wine",
+          helpText:
+            "A collection or product handle (the last part of its URL), or a tag. Separate several with commas.",
+          condition: (theme: any) =>
+            theme.cartAddOnsEnabled === true &&
+            (theme.cartBanner2Condition ?? "any") !== "any",
+        },
+        {
+          type: "range",
+          label: "Banner 2 minimum quantity",
+          name: "cartBanner2MinQuantity",
+          configs: { min: 1, max: 12, step: 1 },
+          defaultValue: 1,
+          helpText:
+            'How many of those items the cart must hold, e.g. 2 for "buy 2 bottles".',
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
       ],
     },
     {

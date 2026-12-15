@@ -4,7 +4,7 @@ import { CartForm, Money, type OptimisticCart } from "@shopify/hydrogen";
 import type { MoneyV2 } from "@shopify/hydrogen/storefront-api-types";
 import { useThemeSettings } from "@weaverse/hydrogen";
 import clsx from "clsx";
-import { useState } from "react";
+import { type ElementType, useState } from "react";
 import { useFetcher } from "react-router";
 import type { CartApiQueryFragment } from "storefront-api.generated";
 import { Button } from "~/components/button";
@@ -13,6 +13,7 @@ import { Skeleton } from "~/components/skeleton";
 import { Spinner } from "~/components/spinner";
 import { useMultiRecipientEnabled } from "~/hooks/use-multi-recipient-enabled";
 import type { CartLayoutType } from "~/types/others";
+import { giftMessageMissing } from "~/utils/cart-add-ons";
 import { isCompanyCart } from "~/utils/cart-company";
 import {
   DiscountDialog,
@@ -147,6 +148,7 @@ export function CartSummary({
     giftCardButtonText,
     checkoutButtonText,
     cartShowContinueShopping,
+    cartShowViewCart,
     cartContinueShoppingText,
     cartContinueShoppingLink,
     cartContinueShoppingBgColor,
@@ -196,6 +198,16 @@ export function CartSummary({
   const totalAfterDiscounts = Math.max(subtotal - discounts.cartLevel, 0);
   const hasOrderDiscount = discounts.orderLevelLines.length > 0;
 
+  // A wood card added in the cart needs its To, From and Message before
+  // checkout; until then the button is not a link.
+  const giftMessagePending = (cart?.lines?.nodes ?? []).some((line) =>
+    giftMessageMissing(line.attributes),
+  );
+  const CheckoutTag: ElementType = giftMessagePending ? "div" : "a";
+  const checkoutProps = giftMessagePending
+    ? {}
+    : { href: checkoutUrl, target: "_self" };
+
   // Show loading state for optimistic line item changes or pending cart actions
   const isCartUpdating =
     isOptimistic ||
@@ -208,7 +220,8 @@ export function CartSummary({
         // a phone that pushed the whole cart past the screen edge, cutting off
         // names, prices and buttons.
         "min-w-0",
-        layout === "drawer" && "grid border-line-subtle border-t pt-4",
+        layout === "drawer" &&
+          "grid border-line-subtle border-t pt-4 group-data-compact/cart:pt-3",
         layout === "page" &&
           "sticky top-(--height-nav) grid w-full rounded-sm py-4 md:translate-y-4 md:px-6 lg:py-0",
       )}
@@ -321,7 +334,7 @@ export function CartSummary({
           })}
         </div>
       )}
-      <dl className="mb-4 grid gap-1">
+      <dl className="mb-4 grid gap-1 group-data-compact/cart:mb-1">
         {hasOrderDiscount && (
           <SummaryRow label="Subtotal:" loading={isCartUpdating}>
             <Money data={money(subtotal, currencyCode)} />
@@ -352,11 +365,11 @@ export function CartSummary({
           )}
         </div>
       </dl>
-      <div className="mb-2 text-right text-body-subtle">
+      <div className="mb-2 text-right text-body-subtle group-data-compact/cart:mb-0.5 group-data-compact/cart:text-sm">
         Taxes and shipping calculated at checkout.
       </div>
       {(enableCartNote || enableDiscountCode || enableGiftCard) && (
-        <div className="mb-4 flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
+        <div className="mb-4 flex flex-wrap items-center justify-end gap-x-2 gap-y-1 group-data-compact/cart:mb-2">
           {enableCartNote && (
             <>
               <Dialog.Root>
@@ -396,12 +409,20 @@ export function CartSummary({
         </div>
       )}
       {checkoutUrl && (
-        <div className="mt-4 flex flex-col gap-3">
-          <a href={checkoutUrl} target="_self">
-            <Button className="w-full">
+        <div className="mt-4 flex flex-col gap-3 group-data-compact/cart:mt-2 group-data-compact/cart:gap-2">
+          <CheckoutTag {...checkoutProps}>
+            <Button
+              className="w-full group-data-compact/cart:py-2.5"
+              disabled={giftMessagePending}
+            >
               {checkoutButtonText || "Continue to Checkout"}
             </Button>
-          </a>
+          </CheckoutTag>
+          {giftMessagePending && (
+            <p className="text-center text-red-800 text-sm" role="alert">
+              Please add the gift message for your wood card above to continue.
+            </p>
+          )}
           {/* @todo: <CartShopPayButton cart={cart} /> */}
           {/* Off unless the storefront turns it on in Theme Settings -> Cart
               and has the Admin API variables it needs, so every other
@@ -411,7 +432,7 @@ export function CartSummary({
             <Link
               variant="outline"
               to="/cart/recipients"
-              className="w-full"
+              className="w-full group-data-compact/cart:py-2.5"
               onClick={closeCartDrawer}
             >
               {multiRecipientButtonText || "Send to multiple recipients"}
@@ -423,7 +444,7 @@ export function CartSummary({
               to={continueShoppingTo}
               // Same shape as the checkout button; each colour left empty
               // keeps the theme's primary button colour.
-              className="w-full hover:opacity-90"
+              className="w-full hover:opacity-90 group-data-compact/cart:py-2.5"
               style={{
                 backgroundColor: cartContinueShoppingBgColor || undefined,
                 color: cartContinueShoppingTextColor || undefined,
@@ -434,7 +455,7 @@ export function CartSummary({
               {cartContinueShoppingText || "Continue Shopping"}
             </Link>
           )}
-          {layout === "drawer" && (
+          {layout === "drawer" && cartShowViewCart !== false && (
             <Link variant="underline" to="/cart" className="mx-auto w-fit">
               View cart
             </Link>

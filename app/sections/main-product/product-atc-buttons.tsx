@@ -10,6 +10,10 @@ import { Link } from "~/components/link";
 import { ScrollArrow } from "~/components/product/add-stepper";
 import { AddToCartButton } from "~/components/product/add-to-cart-button";
 import {
+  GiftCardRecipientForm,
+  useGiftCardRecipient,
+} from "~/components/product/gift-card-recipient-form";
+import {
   getMerchLines,
   type MerchProduct,
   type MerchSelection,
@@ -51,6 +55,12 @@ interface ProductATCButtonsProps extends HydrogenComponentProps {
   woodCardArrows?: boolean;
   woodCardBoxWidth?: number;
   woodCardSpacing?: number;
+}
+
+/** Whether the To / From / Message gift note applies. A gift card with the
+ * recipient form uses that instead, so the two never both show. */
+function showsGiftNote(tags: string[] | undefined, recipientForm: boolean) {
+  return !recipientForm && Boolean(tags?.includes(GIFT_PACKAGE_TAG));
 }
 
 /** Inline width for an add-on box, or nothing to keep the standard size. */
@@ -135,6 +145,9 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
     from: "",
     message: "",
   });
+  // Gift cards tagged gift-card-recipient get the recipient form instead of
+  // the To / From / Message gift note, so the two never both show.
+  const giftCard = useGiftCardRecipient(product?.tags);
 
   const upsellFields = product?.upsellConfiguration?.reference?.fields ?? [];
 
@@ -221,7 +234,7 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
 
   const combinedListing = isCombinedListing(product);
   const isBundle = Boolean(product?.isBundle?.requiresComponents);
-  const isGiftPackage = product?.tags?.includes(GIFT_PACKAGE_TAG);
+  const isGiftPackage = showsGiftNote(product?.tags, giftCard.active);
 
   if (!product || combinedListing) {
     return null;
@@ -284,6 +297,7 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
             attributes: [...(giftProperties ?? []), ...(wine.attributes ?? [])],
           }
         : {}),
+      ...giftCard.lineProps,
     },
     ...wine.lines,
     ...(selectedWoodCardVariant
@@ -601,10 +615,16 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
           )}
         </div>
       )}
+      <GiftCardRecipientForm
+        active={giftCard.active}
+        value={giftCard.recipient}
+        onChange={giftCard.setRecipient}
+      />
       <AddToCartButton
         disabled={
           !selectedVariant?.availableForSale ||
           !isGiftFieldsValid ||
+          !giftCard.valid ||
           !wine.complete ||
           Boolean(selectedWoodCardId && !selectedWoodCardVariant)
         }
@@ -621,34 +641,36 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
           {secondaryButtonText}
         </Link>
       )}
-      {showShopPayButton && selectedVariant?.availableForSale && (
-        <ShopPayButton
-          width="100%"
-          variantIdsAndQuantities={[
-            {
-              id: selectedVariant?.id ?? "",
-              quantity,
-            },
-            ...(selectedWoodCardVariant
-              ? [
-                  {
-                    id: selectedWoodCardVariant.id,
-                    quantity: 1,
-                  },
-                ]
-              : []),
-            ...merchLines.map((line) => ({
-              id: line.merchandiseId,
-              quantity: line.quantity,
-            })),
-            ...wine.lines.map((line) => ({
-              id: line.merchandiseId,
-              quantity: line.quantity,
-            })),
-          ]}
-          storeDomain={storeDomain}
-        />
-      )}
+      {showShopPayButton &&
+        selectedVariant?.availableForSale &&
+        !giftCard.hideShopPay && (
+          <ShopPayButton
+            width="100%"
+            variantIdsAndQuantities={[
+              {
+                id: selectedVariant?.id ?? "",
+                quantity,
+              },
+              ...(selectedWoodCardVariant
+                ? [
+                    {
+                      id: selectedWoodCardVariant.id,
+                      quantity: 1,
+                    },
+                  ]
+                : []),
+              ...merchLines.map((line) => ({
+                id: line.merchandiseId,
+                quantity: line.quantity,
+              })),
+              ...wine.lines.map((line) => ({
+                id: line.merchandiseId,
+                quantity: line.quantity,
+              })),
+            ]}
+            storeDomain={storeDomain}
+          />
+        )}
     </div>
   );
 }

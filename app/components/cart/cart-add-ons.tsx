@@ -86,10 +86,16 @@ function MerchRow({
   heading,
   products,
   lines,
+  boxWidth,
+  spacing,
 }: {
   heading: string;
   products: MerchProduct[];
   lines: Line[];
+  /** Pixels, from Theme settings. 0 or empty keeps the standard size. */
+  boxWidth?: number;
+  /** Pixels between boxes. Empty keeps the standard 12px. */
+  spacing?: number;
 }) {
   const change = useCartChange();
 
@@ -166,6 +172,8 @@ function MerchRow({
       products={products}
       selection={pending ?? fromCart}
       onChange={onChange}
+      boxWidth={boxWidth}
+      spacing={spacing}
     />
   );
 }
@@ -175,15 +183,26 @@ function MerchRow({
 function WoodCardRow({
   heading,
   cards,
+  boxWidth,
+  spacing,
 }: {
   heading: string;
   cards: MerchProduct[];
+  /** Pixels, from Theme settings. 0 or empty keeps the standard 130px. */
+  boxWidth?: number;
+  /** Pixels between boxes. Empty keeps the standard 12px. */
+  spacing?: number;
 }) {
   const change = useCartChange();
   return (
     <div className="space-y-3">
       <p className={HEADING_CLASS}>{heading}</p>
-      <div className="flex min-w-0 snap-x gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        className="flex min-w-0 snap-x gap-3 overflow-x-auto pb-2 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={
+          typeof spacing === "number" ? { gap: `${spacing}px` } : undefined
+        }
+      >
         {cards.map((card) => {
           const variant = card.variants?.nodes?.find(
             (item) => item.availableForSale,
@@ -193,9 +212,11 @@ function WoodCardRow({
             <div
               key={card.id}
               className={cn(
-                "flex w-[130px] shrink-0 snap-start flex-col border-2 border-neutral-300 p-2",
+                "flex shrink-0 snap-start flex-col border-2 border-neutral-300 p-2",
+                !boxWidth && "w-[130px]",
                 !variant && "opacity-50",
               )}
+              style={boxWidth ? { width: `${boxWidth}px` } : undefined}
             >
               {image?.url && (
                 <img
@@ -364,13 +385,78 @@ function WoodCardMessage({ line }: { line: Line }) {
 }
 
 /**
+ * Font sizes from Theme settings. Headings are the uppercase titles; text is
+ * everything else (names, prices, buttons, the gift message fields), in these
+ * rows and in the shared merch tiles. Nothing is added when a size is 0, so
+ * the standard sizes stay as they are.
+ */
+function sizeClasses(headingSize?: number, textSize?: number) {
+  return cn(
+    headingSize > 0 && "[&_p.uppercase]:text-(length:--ao-heading)",
+    textSize > 0 && [
+      "[&_p:not(.uppercase)]:text-(length:--ao-text)",
+      "[&_span]:text-(length:--ao-text)",
+      "[&_button]:text-(length:--ao-text)",
+      "[&_input]:text-(length:--ao-text)",
+      "[&_textarea]:text-(length:--ao-text)",
+    ],
+  );
+}
+
+function rootStyle({
+  spacing,
+  headingSize,
+  textSize,
+  maxHeight,
+}: {
+  spacing?: number;
+  headingSize?: number;
+  textSize?: number;
+  maxHeight?: number;
+}) {
+  const style: Record<string, string> = {};
+  if (typeof spacing === "number") {
+    style.gap = `${spacing}px`;
+    style.paddingTop = `${spacing}px`;
+  }
+  if (headingSize > 0) {
+    style["--ao-heading"] = `${headingSize}px`;
+  }
+  if (textSize > 0) {
+    style["--ao-text"] = `${textSize}px`;
+  }
+  if (maxHeight) {
+    style.maxHeight = `${maxHeight}px`;
+  }
+  return style;
+}
+
+/**
  * The cart's add-ons: banners, merch and a wood card, drawn from what is in
  * the cart. Off unless the brand turns it on in Theme settings -> Cart, so
  * every other storefront renders nothing here.
  */
-export function CartAddOns({ cart }: { cart: Cart }) {
-  const { cartAddOnsEnabled, cartMerchHeading, cartWoodCardHeading } =
-    useThemeSettings();
+export function CartAddOns({
+  cart,
+  maxHeight,
+}: {
+  cart: Cart;
+  /** Pixels. When set, the add-ons sit in their own area of this height at
+   * most and scroll inside it, instead of scrolling with the items. */
+  maxHeight?: number;
+}) {
+  const {
+    cartAddOnsEnabled,
+    cartAddOnsSpacing,
+    cartAddOnsHeadingSize,
+    cartAddOnsTextSize,
+    cartMerchHeading,
+    cartMerchBoxWidth,
+    cartMerchSpacing,
+    cartWoodCardHeading,
+    cartWoodCardBoxWidth,
+    cartWoodCardSpacing,
+  } = useThemeSettings();
   const enabled = cartAddOnsEnabled === true;
   const endpoint = usePrefixPathWithLocale("/api/cart-add-ons");
   const addOns = useFetcher<CartAddOnsData>({ key: "cart-add-ons" });
@@ -412,13 +498,27 @@ export function CartAddOns({ cart }: { cart: Cart }) {
   }
 
   return (
-    <div className="space-y-6 border-line border-t px-4 pt-6">
+    <div
+      className={cn(
+        "flex flex-col gap-6 border-line border-t px-4 pt-6",
+        sizeClasses(cartAddOnsHeadingSize, cartAddOnsTextSize),
+        maxHeight && "-mx-4 overflow-y-auto pb-3",
+      )}
+      style={rootStyle({
+        spacing: cartAddOnsSpacing,
+        headingSize: cartAddOnsHeadingSize,
+        textSize: cartAddOnsTextSize,
+        maxHeight,
+      })}
+    >
       <Banners banners={banners} />
       {merchOnly.length > 0 && (
         <MerchRow
           heading={cartMerchHeading || "Complete your gift"}
           products={merchOnly}
           lines={lines}
+          boxWidth={cartMerchBoxWidth}
+          spacing={cartMerchSpacing}
         />
       )}
       {messageLines.map((line) => (
@@ -428,6 +528,8 @@ export function CartAddOns({ cart }: { cart: Cart }) {
         <WoodCardRow
           heading={cartWoodCardHeading || "Add a wood gift card"}
           cards={woodCards}
+          boxWidth={cartWoodCardBoxWidth}
+          spacing={cartWoodCardSpacing}
         />
       )}
     </div>

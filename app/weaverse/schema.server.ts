@@ -2243,11 +2243,68 @@ export const themeSchema: HydrogenThemeSchema = {
             "Shows banners, merch and wood cards in the cart drawer and on the cart page, based on what is in the cart. Merch and wood cards come from the same product metafields as the product page. Nothing is added until the shopper presses Add.",
         },
         {
+          type: "range",
+          label: "Add-ons area height (drawer)",
+          name: "cartAddOnsHeight",
+          configs: { min: 0, max: 600, step: 10, unit: "px" },
+          defaultValue: 0,
+          helpText:
+            "0 lets the add-ons scroll with the products. Set a height to give the add-ons their own area (that tall at most, scrolling inside) above the totals; the products get the rest of the drawer. Lower it for more product room, raise it for more add-on room.",
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "range",
+          label: "Add-ons spacing",
+          name: "cartAddOnsSpacing",
+          configs: { min: 0, max: 40, step: 2, unit: "px" },
+          defaultValue: 24,
+          helpText: "Space between the banners, merch and wood card blocks.",
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "range",
+          label: "Add-ons heading size",
+          name: "cartAddOnsHeadingSize",
+          configs: { min: 0, max: 20, step: 1, unit: "px" },
+          defaultValue: 0,
+          helpText:
+            'The uppercase titles, like "Complete your gift". 0 keeps the standard size (14px).',
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "range",
+          label: "Add-ons text size",
+          name: "cartAddOnsTextSize",
+          configs: { min: 0, max: 16, step: 1, unit: "px" },
+          defaultValue: 0,
+          helpText:
+            "Product names, prices, buttons, banners and the gift message fields. 0 keeps the standard sizes (12-14px).",
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
           type: "text",
           label: "Merch heading",
           name: "cartMerchHeading",
           defaultValue: "Complete your gift",
           placeholder: "Complete your gift",
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "range",
+          label: "Merch box width",
+          name: "cartMerchBoxWidth",
+          configs: { min: 0, max: 250, step: 5, unit: "px" },
+          defaultValue: 0,
+          helpText:
+            "0 keeps the standard size (150px, 170px on larger screens).",
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "range",
+          label: "Merch box spacing",
+          name: "cartMerchSpacing",
+          configs: { min: 0, max: 40, step: 2, unit: "px" },
+          defaultValue: 12,
           condition: (theme: any) => theme.cartAddOnsEnabled === true,
         },
         {
@@ -2258,6 +2315,23 @@ export const themeSchema: HydrogenThemeSchema = {
           placeholder: "Add a wood gift card",
           helpText:
             "The shopper can add one wood card from the cart; its gift message is then required before checkout.",
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "range",
+          label: "Wood card box width",
+          name: "cartWoodCardBoxWidth",
+          configs: { min: 0, max: 250, step: 5, unit: "px" },
+          defaultValue: 0,
+          helpText: "0 keeps the standard size (130px).",
+          condition: (theme: any) => theme.cartAddOnsEnabled === true,
+        },
+        {
+          type: "range",
+          label: "Wood card box spacing",
+          name: "cartWoodCardSpacing",
+          configs: { min: 0, max: 40, step: 2, unit: "px" },
+          defaultValue: 12,
           condition: (theme: any) => theme.cartAddOnsEnabled === true,
         },
         {

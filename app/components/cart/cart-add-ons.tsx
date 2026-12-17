@@ -178,22 +178,61 @@ function MerchRow({
   );
 }
 
-/** One wood card at a time: once a card is in the cart, the row steps aside
- * for its gift message. */
+/**
+ * One wood card at a time. The row stays in place once a card is chosen: the
+ * chosen card is outlined and can be removed, and picking another swaps it,
+ * keeping the gift message already typed. The message fields sit below.
+ */
 function WoodCardRow({
   heading,
   cards,
+  chosen,
   boxWidth,
   spacing,
 }: {
   heading: string;
   cards: MerchProduct[];
+  /** The wood card line added from the cart, if there is one. */
+  chosen?: Line;
   /** Pixels, from Theme settings. 0 or empty keeps the standard 130px. */
   boxWidth?: number;
   /** Pixels between boxes. Empty keeps the standard 12px. */
   spacing?: number;
 }) {
   const change = useCartChange();
+  const chosenId = chosen ? productIdOf(chosen) : "";
+
+  function pick(variantId: string) {
+    if (chosen) {
+      // Swap the card on the same line, so its gift message comes along.
+      change.send(CartForm.ACTIONS.LinesUpdate, {
+        lines: [
+          {
+            id: chosen.id,
+            merchandiseId: variantId,
+            quantity: 1,
+            attributes: (chosen.attributes ?? [])
+              .filter((attribute) => attribute?.key)
+              .map((attribute) => ({
+                key: attribute.key,
+                value: attribute.value ?? "",
+              })),
+          },
+        ],
+      });
+      return;
+    }
+    change.send(CartForm.ACTIONS.LinesAdd, {
+      lines: [
+        {
+          merchandiseId: variantId,
+          quantity: 1,
+          attributes: [{ key: CART_WOOD_CARD_KEY, value: "1" }],
+        },
+      ],
+    });
+  }
+
   return (
     <div className="space-y-3">
       <p className={HEADING_CLASS}>{heading}</p>
@@ -208,13 +247,15 @@ function WoodCardRow({
             (item) => item.availableForSale,
           );
           const image = card.featuredImage;
+          const isChosen = card.id === chosenId;
           return (
             <div
               key={card.id}
               className={cn(
-                "flex shrink-0 snap-start flex-col border-2 border-neutral-300 p-2",
+                "flex shrink-0 snap-start flex-col border-2 p-2",
+                isChosen ? "border-black" : "border-neutral-300",
                 !boxWidth && "w-[130px]",
-                !variant && "opacity-50",
+                !(variant || isChosen) && "opacity-50",
               )}
               style={boxWidth ? { width: `${boxWidth}px` } : undefined}
             >
@@ -236,25 +277,30 @@ function WoodCardRow({
                 </p>
               )}
               <div className="mt-auto pt-2">
-                <button
-                  type="button"
-                  disabled={!variant || change.busy}
-                  onClick={() =>
-                    variant &&
-                    change.send(CartForm.ACTIONS.LinesAdd, {
-                      lines: [
-                        {
-                          merchandiseId: variant.id,
-                          quantity: 1,
-                          attributes: [{ key: CART_WOOD_CARD_KEY, value: "1" }],
-                        },
-                      ],
-                    })
-                  }
-                  className="w-full border border-neutral-400 px-3 py-2 text-sm transition-colors hover:border-black hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {variant ? "Add" : "Sold out"}
-                </button>
+                {isChosen ? (
+                  <button
+                    type="button"
+                    disabled={change.busy}
+                    onClick={() =>
+                      chosen &&
+                      change.send(CartForm.ACTIONS.LinesRemove, {
+                        lineIds: [chosen.id],
+                      })
+                    }
+                    className="w-full border border-black bg-black px-3 py-2 text-sm text-white transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Remove
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={!variant || change.busy}
+                    onClick={() => variant && pick(variant.id)}
+                    className="w-full border border-neutral-400 px-3 py-2 text-sm transition-colors hover:border-black hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {woodCardLabel(Boolean(variant), Boolean(chosen))}
+                  </button>
+                )}
               </div>
             </div>
           );
@@ -262,6 +308,13 @@ function WoodCardRow({
       </div>
     </div>
   );
+}
+
+function woodCardLabel(available: boolean, swapping: boolean) {
+  if (!available) {
+    return "Sold out";
+  }
+  return swapping ? "Swap" : "Add";
 }
 
 /**
@@ -407,12 +460,10 @@ function rootStyle({
   spacing,
   headingSize,
   textSize,
-  maxHeight,
 }: {
   spacing?: number;
   headingSize?: number;
   textSize?: number;
-  maxHeight?: number;
 }) {
   const style: Record<string, string> = {};
   if (typeof spacing === "number") {
@@ -425,26 +476,16 @@ function rootStyle({
   if (textSize > 0) {
     style["--ao-text"] = `${textSize}px`;
   }
-  if (maxHeight) {
-    style.maxHeight = `${maxHeight}px`;
-  }
   return style;
 }
 
 /**
- * The cart's add-ons: banners, merch and a wood card, drawn from what is in
- * the cart. Off unless the brand turns it on in Theme settings -> Cart, so
- * every other storefront renders nothing here.
+ * The cart's add-ons, scrolling with the items above them: banners, then
+ * merch, then wood cards, then the chosen wood card's gift message. All drawn
+ * from what is in the cart. Off unless the brand turns it on in Theme
+ * settings -> Cart, so every other storefront renders nothing here.
  */
-export function CartAddOns({
-  cart,
-  maxHeight,
-}: {
-  cart: Cart;
-  /** Pixels. When set, the add-ons sit in their own area of this height at
-   * most and scroll inside it, instead of scrolling with the items. */
-  maxHeight?: number;
-}) {
+export function CartAddOns({ cart }: { cart: Cart }) {
   const {
     cartAddOnsEnabled,
     cartAddOnsSpacing,
@@ -482,11 +523,13 @@ export function CartAddOns({
   const woodCardIds = new Set(woodCards.map((card) => card.id));
   // Merch that is also a wood card is offered as a wood card only.
   const merchOnly = merch.filter((product) => !woodCardIds.has(product.id));
-  const hasWoodCard = lines.some(
-    (line) =>
-      woodCardIds.has(productIdOf(line)) || isCartWoodCard(line.attributes),
-  );
   const messageLines = lines.filter((line) => isCartWoodCard(line.attributes));
+  // A wood card added on the product page already carries its own message,
+  // so the row is not offered again.
+  const woodCardFromProductPage = lines.some(
+    (line) =>
+      woodCardIds.has(productIdOf(line)) && !isCartWoodCard(line.attributes),
+  );
 
   if (
     banners.length === 0 &&
@@ -502,13 +545,11 @@ export function CartAddOns({
       className={cn(
         "flex flex-col gap-6 border-line border-t px-4 pt-6",
         sizeClasses(cartAddOnsHeadingSize, cartAddOnsTextSize),
-        maxHeight && "-mx-4 overflow-y-auto pb-3",
       )}
       style={rootStyle({
         spacing: cartAddOnsSpacing,
         headingSize: cartAddOnsHeadingSize,
         textSize: cartAddOnsTextSize,
-        maxHeight,
       })}
     >
       <Banners banners={banners} />
@@ -521,17 +562,18 @@ export function CartAddOns({
           spacing={cartMerchSpacing}
         />
       )}
-      {messageLines.map((line) => (
-        <WoodCardMessage key={line.id} line={line} />
-      ))}
-      {woodCards.length > 0 && !hasWoodCard && (
+      {woodCards.length > 0 && !woodCardFromProductPage && (
         <WoodCardRow
           heading={cartWoodCardHeading || "Add a wood gift card"}
           cards={woodCards}
+          chosen={messageLines[0]}
           boxWidth={cartWoodCardBoxWidth}
           spacing={cartWoodCardSpacing}
         />
       )}
+      {messageLines.map((line) => (
+        <WoodCardMessage key={line.id} line={line} />
+      ))}
     </div>
   );
 }

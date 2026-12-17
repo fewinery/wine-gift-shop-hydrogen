@@ -78,14 +78,8 @@ export function CartMain({
   // marks the drawer with data-compact, and the items, totals and buttons
   // inside shrink with "group-data-compact/cart:" classes. The cart page is
   // never compact.
-  const { cartCompactDrawer, cartAddOnsHeight } = useThemeSettings();
+  const { cartCompactDrawer } = useThemeSettings();
   const compact = layout === "drawer" && cartCompactDrawer === true;
-  // With a height set in Theme settings -> Cart, the drawer's add-ons get an
-  // area of their own (that tall at most, scrolling inside) between the
-  // items and the totals, and the items get the rest of the drawer. At 0 they
-  // scroll with the items, as before. The cart page is not affected.
-  const addOnsHeight =
-    layout === "drawer" && cartAddOnsHeight > 0 ? cartAddOnsHeight : 0;
 
   return (
     <>
@@ -107,13 +101,7 @@ export function CartMain({
           // short for even one item plus the buttons (a phone on its side),
           // the whole column scrolls instead, so Checkout is always reachable.
           layout === "drawer" &&
-            "grid min-h-0 min-w-0 grow grid-cols-1 overflow-y-auto px-4",
-          layout === "drawer" &&
-            !addOnsHeight &&
-            "grid-rows-[minmax(8rem,1fr)_auto]",
-          layout === "drawer" &&
-            addOnsHeight > 0 &&
-            "grid-rows-[minmax(8rem,1fr)_auto_auto]",
+            "grid min-h-0 min-w-0 grow grid-cols-1 grid-rows-[minmax(8rem,1fr)_auto] overflow-y-auto px-4",
           layout === "page" && [
             "mx-auto w-full max-w-(--page-width) pb-12",
             "grid md:items-start lg:grid-cols-[1fr_480px]",
@@ -171,14 +159,13 @@ export function CartMain({
                 ),
               )}
             </ul>
-            {/* Banners, merch and a wood card for what is in the cart,
-                scrolling with the items. Off unless turned on per brand. */}
-            {cartHasItems && !addOnsHeight && <CartAddOns cart={cart} />}
+            {/* Banners, merch, wood cards and the wood card's gift message,
+                in the same scroll as the items: everything above the totals
+                moves together with the mouse wheel or a finger. Off unless
+                turned on per brand. */}
+            {cartHasItems && <CartAddOns cart={cart} />}
           </ScrollArea>
         </div>
-        {cartHasItems && addOnsHeight > 0 && (
-          <CartAddOns cart={cart} maxHeight={addOnsHeight} />
-        )}
         {cartHasItems && <CartSummary cart={cart} layout={layout} />}
       </div>
     </>

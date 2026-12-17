@@ -2244,16 +2244,6 @@ export const themeSchema: HydrogenThemeSchema = {
         },
         {
           type: "range",
-          label: "Add-ons area height (drawer)",
-          name: "cartAddOnsHeight",
-          configs: { min: 0, max: 600, step: 10, unit: "px" },
-          defaultValue: 0,
-          helpText:
-            "0 lets the add-ons scroll with the products. Set a height to give the add-ons their own area (that tall at most, scrolling inside) above the totals; the products get the rest of the drawer. Lower it for more product room, raise it for more add-on room.",
-          condition: (theme: any) => theme.cartAddOnsEnabled === true,
-        },
-        {
-          type: "range",
           label: "Add-ons spacing",
           name: "cartAddOnsSpacing",
           configs: { min: 0, max: 40, step: 2, unit: "px" },

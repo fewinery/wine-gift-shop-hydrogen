@@ -17,6 +17,29 @@ export interface GiftCardRecipient {
   sendOn: string;
 }
 
+/** Editor settings from the Buy buttons section. Sections saved before these
+ * settings existed have no values, so empty means "as before": form shown,
+ * send date shown, standard wording. */
+export interface GiftCardRecipientSettings {
+  show?: boolean;
+  label?: string;
+  selfNote?: string;
+  allowSchedule?: boolean;
+}
+
+const DEFAULT_LABEL = "Send this gift card to someone else";
+const DEFAULT_SELF_NOTE =
+  "The gift card will be emailed to you after purchase.";
+
+function resolveSettings(settings: GiftCardRecipientSettings = {}) {
+  return {
+    show: settings.show !== false,
+    label: settings.label?.trim() || DEFAULT_LABEL,
+    selfNote: settings.selfNote?.trim() || DEFAULT_SELF_NOTE,
+    allowSchedule: settings.allowSchedule !== false,
+  };
+}
+
 export const EMPTY_GIFT_CARD_RECIPIENT: GiftCardRecipient = {
   enabled: false,
   email: "",
@@ -93,16 +116,27 @@ export function getGiftCardRecipientAttributes(
  * without the gift-card-recipient tag it does nothing: no form, no
  * attributes, Shop Pay unchanged.
  */
-export function useGiftCardRecipient(tags: string[] | undefined) {
-  const [recipient, setRecipient] = useState<GiftCardRecipient>(
+export function useGiftCardRecipient(
+  tags: string[] | undefined,
+  settings?: GiftCardRecipientSettings,
+) {
+  const [state, setRecipient] = useState<GiftCardRecipient>(
     EMPTY_GIFT_CARD_RECIPIENT,
   );
-  const active = Boolean(tags?.includes(GIFT_CARD_RECIPIENT_TAG));
+  const resolved = resolveSettings(settings);
+  const tagged = Boolean(tags?.includes(GIFT_CARD_RECIPIENT_TAG));
+  const active = resolved.show && tagged;
+  // With the send date switched off, a date picked earlier is never sent.
+  const recipient = resolved.allowSchedule ? state : { ...state, sendOn: "" };
   const attributes = active
     ? getGiftCardRecipientAttributes(recipient)
     : undefined;
   return {
     active,
+    // Tagged gift cards never show the To / From / Message gift note, even
+    // with the recipient form hidden.
+    tagged,
+    settings: resolved,
     recipient,
     setRecipient,
     // Spread into the cart line: adds the attributes only when there are any.
@@ -120,10 +154,12 @@ const labelClass =
 
 export function GiftCardRecipientForm({
   active,
+  settings,
   value,
   onChange,
 }: {
   active: boolean;
+  settings: ReturnType<typeof resolveSettings>;
   value: GiftCardRecipient;
   onChange: (next: GiftCardRecipient) => void;
 }) {
@@ -150,14 +186,12 @@ export function GiftCardRecipientForm({
           className="h-4 w-4 rounded-none border border-neutral-400 accent-black focus:ring-0 focus:ring-offset-0"
         />
         <span className="text-sm font-semibold uppercase tracking-wide text-neutral-900">
-          Send this gift card to someone else
+          {settings.label}
         </span>
       </label>
 
       {!value.enabled && (
-        <p className="text-sm text-neutral-600">
-          The gift card will be emailed to you after purchase.
-        </p>
+        <p className="text-sm text-neutral-600">{settings.selfNote}</p>
       )}
 
       {value.enabled && (
@@ -221,24 +255,29 @@ export function GiftCardRecipientForm({
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label htmlFor="gift-card-recipient-send-on" className={labelClass}>
-              SEND ON
-            </label>
-            <input
-              id="gift-card-recipient-send-on"
-              type="date"
-              min={toDateInputValue(today)}
-              max={toDateInputValue(latest)}
-              value={value.sendOn}
-              onChange={(e) => update({ sendOn: e.target.value })}
-              className={inputClass}
-            />
-            <p className="text-sm text-neutral-500">
-              Leave empty to send right after purchase. Up to {MAX_DAYS_AHEAD}{" "}
-              days ahead.
-            </p>
-          </div>
+          {settings.allowSchedule && (
+            <div className="space-y-1">
+              <label
+                htmlFor="gift-card-recipient-send-on"
+                className={labelClass}
+              >
+                SEND ON
+              </label>
+              <input
+                id="gift-card-recipient-send-on"
+                type="date"
+                min={toDateInputValue(today)}
+                max={toDateInputValue(latest)}
+                value={value.sendOn}
+                onChange={(e) => update({ sendOn: e.target.value })}
+                className={inputClass}
+              />
+              <p className="text-sm text-neutral-500">
+                Leave empty to send right after purchase. Up to {MAX_DAYS_AHEAD}{" "}
+                days ahead.
+              </p>
+            </div>
+          )}
         </div>
       )}
     </div>

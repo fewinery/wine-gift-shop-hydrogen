@@ -55,6 +55,10 @@ interface ProductATCButtonsProps extends HydrogenComponentProps {
   woodCardArrows?: boolean;
   woodCardBoxWidth?: number;
   woodCardSpacing?: number;
+  giftCardRecipientShow?: boolean;
+  giftCardRecipientLabel?: string;
+  giftCardRecipientSelfNote?: string;
+  giftCardRecipientSchedule?: boolean;
 }
 
 /** Whether the To / From / Message gift note applies. A gift card with the
@@ -126,6 +130,10 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
     woodCardArrows,
     woodCardBoxWidth,
     woodCardSpacing,
+    giftCardRecipientShow,
+    giftCardRecipientLabel,
+    giftCardRecipientSelfNote,
+    giftCardRecipientSchedule,
     ...rest
   } = props;
   // Sections saved before these settings existed have no value for them, so
@@ -147,7 +155,12 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
   });
   // Gift cards tagged gift-card-recipient get the recipient form instead of
   // the To / From / Message gift note, so the two never both show.
-  const giftCard = useGiftCardRecipient(product?.tags);
+  const giftCard = useGiftCardRecipient(product?.tags, {
+    show: giftCardRecipientShow,
+    label: giftCardRecipientLabel,
+    selfNote: giftCardRecipientSelfNote,
+    allowSchedule: giftCardRecipientSchedule,
+  });
 
   const upsellFields = product?.upsellConfiguration?.reference?.fields ?? [];
 
@@ -234,7 +247,7 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
 
   const combinedListing = isCombinedListing(product);
   const isBundle = Boolean(product?.isBundle?.requiresComponents);
-  const isGiftPackage = showsGiftNote(product?.tags, giftCard.active);
+  const isGiftPackage = showsGiftNote(product?.tags, giftCard.tagged);
 
   if (!product || combinedListing) {
     return null;
@@ -617,6 +630,7 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
       )}
       <GiftCardRecipientForm
         active={giftCard.active}
+        settings={giftCard.settings}
         value={giftCard.recipient}
         onChange={giftCard.setRecipient}
       />
@@ -799,6 +813,47 @@ export const schema = createSchema({
           name: "winePickerAddText",
           defaultValue: "Add",
           placeholder: "Add",
+        },
+      ],
+    },
+    {
+      group: "Gift card recipient",
+      inputs: [
+        {
+          type: "switch",
+          label: "Show recipient form",
+          name: "giftCardRecipientShow",
+          defaultValue: true,
+          helpText:
+            "Only gift cards tagged gift-card-recipient show it. Off hides the whole form; the card is then emailed to the buyer.",
+        },
+        {
+          type: "text",
+          label: "Checkbox text",
+          name: "giftCardRecipientLabel",
+          defaultValue: "Send this gift card to someone else",
+          placeholder: "Send this gift card to someone else",
+          condition: (data: ProductATCButtonsProps) =>
+            data.giftCardRecipientShow !== false,
+        },
+        {
+          type: "text",
+          label: "Text when unticked",
+          name: "giftCardRecipientSelfNote",
+          defaultValue: "The gift card will be emailed to you after purchase.",
+          placeholder: "The gift card will be emailed to you after purchase.",
+          condition: (data: ProductATCButtonsProps) =>
+            data.giftCardRecipientShow !== false,
+        },
+        {
+          type: "switch",
+          label: "Let buyers pick a send date",
+          name: "giftCardRecipientSchedule",
+          defaultValue: true,
+          helpText:
+            "Off hides the Send on date; the card is sent right after purchase.",
+          condition: (data: ProductATCButtonsProps) =>
+            data.giftCardRecipientShow !== false,
         },
       ],
     },

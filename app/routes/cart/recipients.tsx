@@ -31,6 +31,7 @@ import { useRecipientQuotes } from "~/hooks/use-recipient-quotes";
 import { loadSavedAddresses } from "~/routes/account/address/saved-addresses";
 import { routeHeaders } from "~/utils/cache";
 import { isCompanyCart } from "~/utils/cart-company";
+import { hasDigitalItem } from "~/utils/cart-digital";
 import { GIFT_NOTE_TEXT } from "~/utils/gift-note";
 import {
   buildCheckoutRequest,
@@ -79,10 +80,12 @@ export async function loader({ context }: LoaderFunctionArgs) {
   // neither price a recipient nor take payment.
   // Not yet for company (B2B) buyers: each recipient is priced as a regular
   // customer, not with the company's catalog prices and payment terms.
+  // Nor for carts with an e-gift card: it is emailed, so it has no shipping.
   if (
     settings.enableMultiRecipient !== true ||
     !hasAdminCredentials(context.env) ||
-    isCompanyCart(cartData)
+    isCompanyCart(cartData) ||
+    hasDigitalItem(cartData)
   ) {
     throw redirect(`${storefront.i18n.pathPrefix ?? ""}/cart`);
   }

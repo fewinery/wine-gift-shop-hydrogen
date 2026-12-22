@@ -15,6 +15,7 @@ import { useMultiRecipientEnabled } from "~/hooks/use-multi-recipient-enabled";
 import type { CartLayoutType } from "~/types/others";
 import { giftMessageMissing } from "~/utils/cart-add-ons";
 import { isCompanyCart } from "~/utils/cart-company";
+import { hasDigitalItem, isMixedCart } from "~/utils/cart-digital";
 import {
   DiscountDialog,
   GiftCardDialog,
@@ -427,17 +428,28 @@ export function CartSummary({
           {/* Off unless the storefront turns it on in Theme Settings -> Cart
               and has the Admin API variables it needs, so every other
               storefront renders nothing here. Hidden for company (B2B)
-              buyers until it has been tested with company pricing. */}
-          {multiRecipientEnabled && !isCompanyCart(cart) && (
-            <Link
-              variant="outline"
-              to="/cart/recipients"
-              className="w-full group-data-compact/cart:py-2.5"
-              onClick={closeCartDrawer}
-            >
-              {multiRecipientButtonText || "Send to multiple recipients"}
-            </Link>
-          )}
+              buyers until it has been tested with company pricing, and for
+              carts with an e-gift card, which is emailed, not shipped. */}
+          {multiRecipientEnabled &&
+            !isCompanyCart(cart) &&
+            !hasDigitalItem(cart) && (
+              <Link
+                variant="outline"
+                to="/cart/recipients"
+                className="w-full group-data-compact/cart:py-2.5"
+                onClick={closeCartDrawer}
+              >
+                {multiRecipientButtonText || "Send to multiple recipients"}
+              </Link>
+            )}
+          {multiRecipientEnabled &&
+            !isCompanyCart(cart) &&
+            isMixedCart(cart) && (
+              <p className="text-center text-body-subtle text-sm">
+                Shipping to several addresses? Please order e-gift cards
+                separately, since they are sent by email.
+              </p>
+            )}
           {cartShowContinueShopping && (
             <Link
               variant="primary"

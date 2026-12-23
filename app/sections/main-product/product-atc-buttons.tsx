@@ -9,6 +9,7 @@ import { useLoaderData } from "react-router";
 import { Link } from "~/components/link";
 import { ScrollArrow } from "~/components/product/add-stepper";
 import { AddToCartButton } from "~/components/product/add-to-cart-button";
+import { hidesClubMessages } from "~/components/product/club-member-price";
 import {
   GiftCardRecipientForm,
   useGiftCardRecipient,
@@ -650,7 +651,7 @@ export default function ProductATCButtons(props: ProductATCButtonsProps) {
       >
         {wine.complete ? atcButtonText : wine.gateLabel}
       </AddToCartButton>
-      {showSecondaryButton && (
+      {showSecondaryButton && !hidesClubMessages(product.tags) && (
         <Link to={secondaryButtonLink} variant="secondary" className="w-full">
           {secondaryButtonText}
         </Link>
